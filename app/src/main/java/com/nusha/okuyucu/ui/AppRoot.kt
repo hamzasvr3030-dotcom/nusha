@@ -1,0 +1,182 @@
+package com.nusha.okuyucu.ui
+
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.nusha.okuyucu.App
+import com.nusha.okuyucu.R
+import com.nusha.okuyucu.ui.library.FolderScreen
+import com.nusha.okuyucu.ui.library.HomeScreen
+import com.nusha.okuyucu.ui.reader.ReaderScreen
+import com.nusha.okuyucu.ui.review.ReviewScreen
+import com.nusha.okuyucu.ui.settings.SettingsScreen
+import com.nusha.okuyucu.ui.stats.StatsScreen
+import com.nusha.okuyucu.ui.theme.LocalExtra
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.merge
+
+@Composable
+fun AppRoot(
+    nav: Nav,
+    locked: Boolean,
+    onUnlock: () -> Unit,
+    pendingUri: MutableState<Uri?>,
+    pendingDoc: MutableState<String?>,
+    autoOpenLast: Boolean,
+) {
+    val holder = rememberSaveableStateHolder()
+
+    // Dışarıdan açılan PDF
+    LaunchedEffect(pendingUri.value) {
+        val uri = pendingUri.value ?: return@LaunchedEffect
+        pendingUri.value = null
+        val id = App.importer.prepareExternal(uri)
+        if (id == null) App.toast("Bu dosya açılamadı")
+        else nav.openReader(id, external = true)
+    }
+    // Ana ekran widget'ından devam
+    LaunchedEffect(pendingDoc.value) {
+        val id = pendingDoc.value ?: return@LaunchedEffect
+        pendingDoc.value = null
+        if (App.store.state.value.docs[id] != null) nav.openReader(id)
+    }
+    // Açılışta son belgeyi aç
+    LaunchedEffect(Unit) {
+        if (autoOpenLast) {
+            val s = App.store.state.value
+            s.libraryDocs().filter { s.state(it.id).lastOpened > 0 && !App.importer.isMissing(it.id) }
+                .maxByOrNull { s.state(it.id).lastOpened }?.let { nav.openReader(it.id) }
+        }
+    }
+
+    BackHandler(enabled = nav.stack.size > 1) { nav.pop() }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val current = nav.current
+        val depth = nav.stack.size
+        AnimatedContent(
+            targetState = current to depth,
+            transitionSpec = {
+                val forward = targetState.second >= initialState.second
+                if (targetState.first is Screen.Reader || initialState.first is Screen.Reader) {
+                    (fadeIn(tween(260)) + scaleIn(tween(320), initialScale = if (forward) 0.94f else 1.04f)) togetherWith
+                        (fadeOut(tween(200)) + scaleOut(tween(320), targetScale = if (forward) 1.04f else 0.94f))
+                } else {
+                    (fadeIn(tween(240)) + slideInVertically(tween(320)) { if (forward) it / 14 else -it / 14 }) togetherWith
+                        fadeOut(tween(180))
+                }
+            },
+            contentKey = { it.first.toString() + "#" + it.second },
+            label = "nav",
+        ) { (screen, d) ->
+            holder.SaveableStateProvider(screen.toString() + "#" + d) {
+                when (screen) {
+                    Screen.Home -> HomeScreen(nav)
+                    is Screen.Folder -> FolderScreen(nav, screen.id)
+                    is Screen.Reader -> ReaderScreen(nav, screen.docId, screen.page)
+                    is Screen.Review -> ReviewScreen(nav, screen.docIds, screen.title, screen.tags)
+                    Screen.Stats -> StatsScreen(nav)
+                    Screen.Settings -> SettingsScreen(nav)
+                    is Screen.Cards -> com.nusha.okuyucu.ui.study.CardsScreen(nav, screen.docIds, screen.title)
+                    Screen.Words -> com.nusha.okuyucu.ui.study.WordsScreen(nav)
+                }
+            }
+        }
+
+        MessageHost(Modifier.align(Alignment.BottomCenter))
+
+        if (locked) LockScreen(onUnlock)
+    }
+}
+
+@Composable
+private fun MessageHost(modifier: Modifier) {
+    var msg by remember { mutableStateOf<String?>(null) }
+    var stamp by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) {
+        merge(App.messages, App.pomodoro.events).collect { msg = it; stamp = System.currentTimeMillis() }
+    }
+    LaunchedEffect(stamp) {
+        if (msg != null) { delay(2600L + (msg?.length ?: 0) * 25L); msg = null }
+    }
+    AnimatedVisibility(msg != null, modifier.navigationBarsPadding().padding(bottom = 96.dp, start = 24.dp, end = 24.dp),
+        enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
+        val m = msg ?: ""
+        Box(
+            Modifier.widthIn(max = 460.dp).shadow(16.dp, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp)).background(Color(0xF01C1D22))
+                .clickable { msg = null }.padding(horizontal = 18.dp, vertical = 13.dp)
+        ) {
+            Text(m, color = Color(0xFFF2F0EC), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun LockScreen(onUnlock: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable(indication = null, interactionSource = null) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(96.dp).shadow(18.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp))) {
+                Icon(painterResource(R.drawable.ic_launcher_background), null, tint = Color.Unspecified, modifier = Modifier.fillMaxSize())
+                Icon(painterResource(R.drawable.ic_launcher_foreground), null, tint = Color.Unspecified, modifier = Modifier.fillMaxSize())
+            }
+            Spacer(Modifier.height(24.dp))
+            Text("Nüsha kilitli", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(6.dp))
+            Text("Kütüphanen güvende.", style = MaterialTheme.typography.bodyMedium, color = LocalExtra.current.muted)
+            Spacer(Modifier.height(32.dp))
+            Box(
+                Modifier.size(68.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)).clickable(onClick = onUnlock),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.Fingerprint, "Kilidi aç", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(34.dp)) }
+            Spacer(Modifier.height(10.dp))
+            Text("Kilidi aç", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
