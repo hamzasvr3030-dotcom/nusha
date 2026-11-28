@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Nüsha</string>
     <string name="widget_desc">Kaldığın yerden devam et</string>
+    <string name="widget_review_desc">Bugün kaç kart tekrar edeceğini gösterir; tek dokunuşla başla.</string>
 </resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wr_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="BUGÜNKÜ TEKRAR"
+            android:textColor="#A5B4FC" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08" />
+        <TextView android:id="@+id/wr_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 kart"
+            android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wr_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=""
+            android:textColor="#C7CBEA" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <TextView android:id="@+id/wr_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Başla"
+        android:background="@drawable/widget_btn" android:textColor="#1A1E3A" android:textSize="14sp" android:textStyle="bold"
+        android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="10dp" android:paddingBottom="10dp" />
+</LinearLayout>

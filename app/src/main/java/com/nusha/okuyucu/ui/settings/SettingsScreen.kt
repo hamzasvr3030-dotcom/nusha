@@ -232,7 +232,7 @@ fun SettingsScreen(nav: Nav) {
     )
 }
 
-private val themeOptions = listOf(ReaderTheme.DAY to "Gündüz", ReaderTheme.SEPIA to "Sepya", ReaderTheme.NIGHT to "Gece")
+private val themeOptions = listOf(ReaderTheme.DAY to "Gündüz", ReaderTheme.SEPIA to "Sepya", ReaderTheme.GREEN to "Yeşil", ReaderTheme.NIGHT to "Gece")
 private val modeOptions = listOf(ReadMode.PAGED to "Kitap modu", ReadMode.SCROLL to "Kaydırma")
 
 @Composable

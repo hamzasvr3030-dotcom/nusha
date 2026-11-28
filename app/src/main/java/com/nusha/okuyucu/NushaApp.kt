@@ -25,7 +25,11 @@ class NushaApp : Application() {
             workMin = App.settings.value.pomodoroWork
             breakMin = App.settings.value.pomodoroBreak
         }
-        App.store.onSaved = { WidgetUpdater.refreshIfChanged(this) }
+        App.store.onSaved = { WidgetUpdater.refreshIfChanged(this); com.nusha.okuyucu.widget.ReviewWidget.refresh(this) }
+        // Kasa SDK: çökme raporu, açılış testi, şifreli veri yedeği (notlar, çizimler, kartlar)
+        kasa.sdk.KasaSdk.init(this,
+            backup = { out -> App.store.saveNow(); out.write(App.store.exportJson().toByteArray()) },
+            restore = { inp -> App.store.replaceAll(com.nusha.okuyucu.data.Store.fromJson(org.json.JSONObject(inp.readBytes().decodeToString()))); App.store.saveNow() })
     }
 }
 
@@ -45,4 +49,8 @@ object App {
     /** Ses tuşu olayları (+1 sonraki, -1 önceki). */
     val volumeKeys = MutableSharedFlow<Int>(extraBufferCapacity = 4)
     val readerActive = MutableStateFlow(false)
+
+    /** Belgenin dosyası değişince (araya sayfa ekleme) okuyucuyu yeniden aç. */
+    val reload = MutableStateFlow<Map<String, Int>>(emptyMap())
+    fun reloadDoc(id: String) { reload.value = reload.value + (id to ((reload.value[id] ?: 0) + 1)) }
 }

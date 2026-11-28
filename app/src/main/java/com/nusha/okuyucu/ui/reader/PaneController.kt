@@ -41,11 +41,12 @@ class Tile(val bmp: ImageBitmap, val ux0: Float, val uy0: Float, val ux1: Float,
 data class Placement(val left: Float, val top: Float, val scale: Float)
 data class SearchHit(val page: Int, val rect: FloatArray)
 
-enum class InkTool { PEN, MARKER, ERASER }
+enum class InkTool { PEN, MARKER, LASSO, ERASER }
 enum class RegionMode { CARD, MASK }
 
 sealed class EditOp {
     data class AddInk(val s: InkStroke) : EditOp()
+    data class ReplaceInk(val removed: List<InkStroke>, val added: List<InkStroke>) : EditOp()
     data class RemoveInk(val list: List<InkStroke>) : EditOp()
     data class AddHl(val h: Highlight) : EditOp()
     data class RemoveHl(val h: Highlight) : EditOp()
@@ -120,6 +121,19 @@ class PaneController(
     val livePoints = mutableStateListOf<Float>()
     private var liveScale = 1f
     private val erased = mutableListOf<InkStroke>()
+    // ---- Kement (seç, taşı, büyüt, renk) ----
+    val lassoPts = mutableStateListOf<Float>()
+    var lassoPage by mutableIntStateOf(-1)
+        private set
+    val lassoSel = mutableStateListOf<String>()
+    var moveOff by mutableStateOf(Offset.Zero)
+        private set
+    private var moving = false
+    private var lastPP = Offset.Zero
+    /** Kalemle çizilen dikdörtgen: formül kartına dönüştürme önerisi (sayfa, x0,y0,x1,y1). */
+    var rectSuggest by mutableStateOf<Pair<Int, FloatArray>?>(null)
+    /** Sesli okumada okunan satır (sayfa, kutu). */
+    var speakLine by mutableStateOf<Pair<Int, FloatArray>?>(null)
     val undo = mutableStateListOf<EditOp>()
     val redo = mutableStateListOf<EditOp>()
 
@@ -721,6 +735,18 @@ class PaneController(
 
     fun inkStart(p: Offset): Boolean {
         val (page, pp) = hit(p) ?: return false
+        if (inkTool == InkTool.LASSO) {
+            liveScale = placement(page).scale
+            val b = lassoBounds()
+            val pad = 16f * density / liveScale
+            if (b != null && page == lassoPage && pp.x in b[0] - pad..b[2] + pad && pp.y in b[1] - pad..b[3] + pad) {
+                moving = true; lastPP = pp; moveOff = Offset.Zero
+            } else {
+                moving = false; lassoSel.clear(); lassoPage = page; lassoPts.clear(); lassoPts += pp.x; lassoPts += pp.y
+            }
+            livePage = page
+            return true
+        }
         livePage = page
         liveScale = placement(page).scale
         livePoints.clear()
@@ -732,6 +758,10 @@ class PaneController(
     fun inkMove(p: Offset) {
         if (livePage < 0) return
         val pp = toPage(livePage, p) ?: return
+        if (inkTool == InkTool.LASSO) {
+            if (moving) { moveOff += pp - lastPP; lastPP = pp } else { lassoPts += pp.x; lassoPts += pp.y }
+            return
+        }
         if (inkTool == InkTool.ERASER) { eraseAt(livePage, pp); return }
         val n = livePoints.size
         if (n >= 2) {
@@ -745,6 +775,24 @@ class PaneController(
         val page = livePage
         livePage = -1
         if (page < 0) return
+        if (inkTool == InkTool.LASSO) {
+            if (moving) {
+                moving = false
+                val off = moveOff; moveOff = Offset.Zero
+                if (off.getDistance() > 0.5f) transformSelection { x, y -> Offset(x + off.x, y + off.y) }
+            } else {
+                val poly = lassoPts.toList(); lassoPts.clear()
+                if (poly.size >= 6) {
+                    data.ink.filter { it.page == page }.forEach { s ->
+                        var inside = 0; var i = 0
+                        while (i < s.points.size - 1) { if (Shapes.inside(s.points[i], s.points[i + 1], poly)) inside++; i += 2 }
+                        if (inside * 2 >= s.points.size * 0.6f) lassoSel += s.id
+                    }
+                }
+                if (lassoSel.isEmpty()) lassoPage = -1
+            }
+            return
+        }
         if (inkTool == InkTool.ERASER) {
             if (erased.isNotEmpty()) pushOp(EditOp.RemoveInk(erased.toList()))
             erased.clear(); return
@@ -756,16 +804,70 @@ class PaneController(
         }
         val marker = inkTool == InkTool.MARKER
         val wDp = if (marker) listOf(10f, 16f, 24f)[inkWidth] else listOf(1.5f, 3f, 6f)[inkWidth]
+        var finalPts = if (pts.size == 2) floatArrayOf(pts[0], pts[1], pts[0] + 0.1f, pts[1] + 0.1f) else pts
+        if (!marker && App.settings.value.shapeSnap) Shapes.recognize(pts)?.let { r ->
+            finalPts = r.points
+            if (r.kind == Shapes.Kind.RECT && r.rect != null) rectSuggest = page to r.rect
+        }
+        val rec = AudioNotes.current(docId)
         val stroke = InkStroke(
             Store.newId(), page, inkColor, wDp * density / liveScale, if (marker) 0.35f else 1f,
-            if (pts.size == 2) floatArrayOf(pts[0], pts[1], pts[0] + 0.1f, pts[1] + 0.1f) else pts,
-            System.currentTimeMillis(),
+            finalPts, System.currentTimeMillis(), rec?.first, rec?.second ?: 0,
         )
+        rememberFavorite()
         App.store.updateData(docId) { it.copy(ink = it.ink + stroke) }
         pushOp(EditOp.AddInk(stroke))
     }
 
-    fun inkCancel() { livePage = -1; livePoints.clear() }
+    fun inkCancel() { livePage = -1; livePoints.clear(); lassoPts.clear(); moving = false; moveOff = Offset.Zero }
+
+    // ---- Kement işlemleri ----
+    fun selectedStrokes(): List<InkStroke> = data.ink.filter { it.id in lassoSel }
+
+    fun lassoBounds(): FloatArray? {
+        val ss = selectedStrokes(); if (ss.isEmpty()) return null
+        var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
+        ss.forEach { s -> var i = 0; while (i < s.points.size - 1) { x0 = minOf(x0, s.points[i]); x1 = maxOf(x1, s.points[i]); y0 = minOf(y0, s.points[i + 1]); y1 = maxOf(y1, s.points[i + 1]); i += 2 } }
+        return floatArrayOf(x0, y0, x1, y1)
+    }
+
+    private fun transformSelection(recolor: Long? = null, scaleW: Float = 1f, f: (Float, Float) -> Offset) {
+        val old = selectedStrokes(); if (old.isEmpty()) return
+        val new = old.map { s ->
+            val np = FloatArray(s.points.size); var i = 0
+            while (i < s.points.size - 1) { val o = f(s.points[i], s.points[i + 1]); np[i] = o.x; np[i + 1] = o.y; i += 2 }
+            s.copy(points = np, color = recolor ?: s.color, width = s.width * scaleW)
+        }
+        val ids = old.map { it.id }.toSet()
+        data = data.copy(ink = data.ink.filterNot { it.id in ids } + new)
+        App.store.updateData(docId) { d -> d.copy(ink = d.ink.filterNot { it.id in ids } + new) }
+        pushOp(EditOp.ReplaceInk(old, new))
+    }
+
+    fun lassoScale(k: Float) {
+        val b = lassoBounds() ?: return
+        val cx = (b[0] + b[2]) / 2; val cy = (b[1] + b[3]) / 2
+        transformSelection(scaleW = k) { x, y -> Offset(cx + (x - cx) * k, cy + (y - cy) * k) }
+    }
+    fun lassoRecolor(c: Long) = transformSelection(f = { x: Float, y: Float -> Offset(x, y) }, recolor = c)
+    fun lassoDelete() {
+        val old = selectedStrokes(); if (old.isEmpty()) return
+        val ids = old.map { it.id }.toSet()
+        data = data.copy(ink = data.ink.filterNot { it.id in ids })
+        App.store.updateData(docId) { d -> d.copy(ink = d.ink.filterNot { it.id in ids }) }
+        pushOp(EditOp.RemoveInk(old)); lassoClear()
+    }
+    fun lassoClear() { lassoSel.clear(); lassoPage = -1; lassoPts.clear() }
+
+    // ---- Sık kullanılanlar: son 3 kalem/renk/kalınlık ----
+    private fun rememberFavorite() {
+        val f = Fav(inkTool ?: InkTool.PEN, inkColor, inkWidth)
+        favorites.remove(f); favorites.add(0, f); while (favorites.size > 3) favorites.removeAt(favorites.lastIndex)
+    }
+    fun applyFavorite(f: Fav) { inkTool = f.tool; inkColor = f.color; inkWidth = f.width }
+
+    data class Fav(val tool: InkTool, val color: Long, val width: Int)
+    companion object { val favorites = mutableStateListOf<Fav>() }
 
     private fun eraseAt(page: Int, pp: Offset) {
         val r = 14f * density / liveScale
@@ -805,6 +907,10 @@ class PaneController(
     private fun apply(op: EditOp, reverse: Boolean) {
         App.store.updateData(docId) { d ->
             when (op) {
+                is EditOp.ReplaceInk -> {
+                    val rm = (if (reverse) op.added else op.removed).map { it.id }.toSet()
+                    d.copy(ink = d.ink.filterNot { it.id in rm } + (if (reverse) op.removed else op.added))
+                }
                 is EditOp.AddInk -> if (reverse) d.copy(ink = d.ink.filterNot { it.id == op.s.id }) else d.copy(ink = d.ink + op.s)
                 is EditOp.RemoveInk -> if (reverse) d.copy(ink = d.ink + op.list) else d.copy(ink = d.ink.filterNot { s -> op.list.any { it.id == s.id } })
                 is EditOp.AddHl -> if (reverse) d.copy(highlights = d.highlights.filterNot { it.id == op.h.id }) else d.copy(highlights = d.highlights + op.h)
@@ -896,6 +1002,8 @@ class PaneController(
                     if (idx != null || k == pageCount - 1) { hitIndex = idx ?: 0; reveal(hits[hitIndex].page, hits[hitIndex].rect) }
                 }
             }
+            // taranmış sayfalar: OCR metninde ara
+            Ocr.search(docId, q).forEach { h -> if (hits.none { it.page == h.page && it.rect.contentEquals(h.rect) }) hits += h }
             if (hitIndex < 0 && hits.isNotEmpty()) { hitIndex = 0; reveal(hits[0].page, hits[0].rect) }
             searching = false
         }

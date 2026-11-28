@@ -71,6 +71,7 @@ class Pomodoro(private val context: Context) {
                     vibrate()
                     if (s.phase == PomoPhase.WORK) {
                         _state.value = s.copy(completed = s.completed + 1)
+                        com.nusha.okuyucu.eco.Eco.logFocus(context, (s.totalMs / 60_000).toInt(), "Nüsha Pomodoro")
                         _events.tryEmit("Çalışma bitti! $breakMin dakika mola zamanı.")
                         startBreak()
                     } else {

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
@@ -67,14 +68,24 @@ fun readerColors(t: ReaderTheme, paged: Boolean): ReaderColors = when (t) {
             0f, 0f, 0f, 1f, 0f,
         ))), true,
     )
+    // Akıllı ters çevirme: parlaklık ters çevrilir, renk tonu 180° döndürülerek korunur — görseller doğal kalır.
     ReaderTheme.NIGHT -> ReaderColors(
-        if (paged) Color(0xFF0A0A0A) else Color(0xFF050505), Color(0xFF121212), Color(0x00000000),
+        if (paged) Color(0xFF0B0C14) else Color(0xFF07080E), Color(0xFF14151D), Color(0x00000000),
         ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-            -0.86f, 0f, 0f, 0f, 237f,
-            0f, -0.86f, 0f, 0f, 235f,
-            0f, 0f, -0.86f, 0f, 230f,
+            0.505f, -1.258f, -0.127f, 0f, 225f,
+            -0.375f, -0.378f, -0.127f, 0f, 225f,
+            -0.375f, -1.258f, 0.753f, 0f, 225f,
             0f, 0f, 0f, 1f, 0f,
         ))), false,
+    )
+    ReaderTheme.GREEN -> ReaderColors(
+        if (paged) Color(0xFFDCEBDD) else Color(0xFFCFE2D1), Color(0xFFCCE8CF), Color(0x2A1F4020),
+        ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+            0.682f, 0f, 0f, 0f, 30f,
+            0f, 0.733f, 0f, 0f, 45f,
+            0f, 0f, 0.686f, 0f, 32f,
+            0f, 0f, 0f, 1f, 0f,
+        ))), true,
     )
 }
 
@@ -309,7 +320,7 @@ fun PdfViewport(
                         val a = tr.map(ra.x, ra.y); val b = tr.map(rb.x, rb.y)
                         val tl = Offset(minOf(a.x, b.x), minOf(a.y, b.y))
                         val sz = Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y))
-                        val col = if (c.regionMode == RegionMode.MASK) Color(0xFF6B7280) else Color(0xFF1F6F5C)
+                        val col = if (c.regionMode == RegionMode.MASK) Color(0xFF6B7280) else Color(0xFF4F46E5)
                         drawRect(col.copy(alpha = 0.15f), tl, sz)
                         drawRect(col, tl, sz, style = Stroke(2f * d, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f * d, 6f * d))))
                     }
@@ -413,13 +424,42 @@ private fun DrawScope.drawOverlays(c: PaneController, page: Int, tr: Affine, col
             if (current) drawPath(quadPath(tr, q), Color(0xFFFF8A00), style = Stroke(1.5f * c.density))
         }
     }
+    // sesli okuma: okunan satır
+    c.speakLine?.let { (p, r) ->
+        if (p == page) {
+            val q = floatArrayOf(r[0] - 2f, r[1] - 1f, r[2] + 2f, r[1] - 1f, r[0] - 2f, r[3] + 1f, r[2] + 2f, r[3] + 1f)
+            drawPath(quadPath(tr, q), Color(0x550EA5E9), blendMode = if (colors.multiply) BlendMode.Multiply else BlendMode.SrcOver)
+        }
+    }
     // seçim
     c.selection?.let { s ->
         if (s.page == page) s.quads.forEach { q -> drawPath(quadPath(tr, q), Color(0x552F7FD6)) }
     }
     // mürekkep
-    data.ink.forEach { s -> if (s.page == page) drawStroke(tr, s.points, s.width * scale, s.color.toColor().copy(alpha = s.alpha), colors) }
-    if (c.livePage == page && c.livePoints.size >= 2 && c.inkTool != InkTool.ERASER) {
+    val sel = if (c.lassoPage == page) c.lassoSel.toSet() else emptySet()
+    val off = c.moveOff
+    data.ink.forEach { s ->
+        if (s.page != page) return@forEach
+        if (s.id in sel && off != Offset.Zero) {
+            val pts = FloatArray(s.points.size) { i -> s.points[i] + if (i % 2 == 0) off.x else off.y }
+            drawStroke(tr, pts, s.width * scale, s.color.toColor().copy(alpha = s.alpha), colors)
+        } else drawStroke(tr, s.points, s.width * scale, s.color.toColor().copy(alpha = s.alpha), colors)
+    }
+    // kement: canlı çokgen ve seçim çerçevesi
+    if (c.lassoPage == page && c.lassoPts.size >= 4) {
+        val path = Path(); val a = tr.map(c.lassoPts[0], c.lassoPts[1]); path.moveTo(a.x, a.y)
+        var i = 2; while (i < c.lassoPts.size - 1) { val q = tr.map(c.lassoPts[i], c.lassoPts[i + 1]); path.lineTo(q.x, q.y); i += 2 }
+        path.close()
+        drawPath(path, Color(0x224F46E5)); drawPath(path, Color(0xFF4F46E5), style = Stroke(1.5f * c.density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
+    }
+    if (sel.isNotEmpty()) c.lassoBounds()?.let { b ->
+        val pad = 8f * c.density
+        val p0 = tr.map(b[0] + off.x, b[1] + off.y); val p1 = tr.map(b[2] + off.x, b[3] + off.y)
+        val l = minOf(p0.x, p1.x) - pad; val tp = minOf(p0.y, p1.y) - pad
+        drawRoundRect(Color(0xFF4F46E5), Offset(l, tp), Size(abs(p1.x - p0.x) + 2 * pad, abs(p1.y - p0.y) + 2 * pad), CornerRadius(8f * c.density),
+            style = Stroke(1.5f * c.density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))))
+    }
+    if (c.livePage == page && c.livePoints.size >= 2 && c.inkTool != InkTool.ERASER && c.inkTool != InkTool.LASSO) {
         val marker = c.inkTool == InkTool.MARKER
         val wDp = if (marker) listOf(10f, 16f, 24f)[c.inkWidth] else listOf(1.5f, 3f, 6f)[c.inkWidth]
         drawStroke(tr, c.livePoints.toFloatArray(), wDp * c.density, c.inkColor.toColor().copy(alpha = if (marker) 0.35f else 1f), colors)

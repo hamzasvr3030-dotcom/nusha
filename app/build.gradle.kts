@@ -18,8 +18,8 @@ android {
         applicationId = "com.nusha.okuyucu"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "2.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
@@ -66,4 +66,7 @@ dependencies {
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.artifex.mupdf:fitz:1.28.5")
+    // 2.0: taranmış PDF'te OCR (çevrimdışı) ve İngilizce -> Türkçe cihaz içi çeviri
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:translate:17.0.3")
 }

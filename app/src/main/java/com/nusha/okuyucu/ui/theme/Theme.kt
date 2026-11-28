@@ -30,13 +30,18 @@ import com.nusha.okuyucu.R
 import com.nusha.okuyucu.data.AppTheme
 
 private fun inter(w: Int) = Font(R.font.inter, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-private fun fraunces(w: Int) = Font(
-    R.font.fraunces, FontWeight(w),
-    variationSettings = FontVariation.Settings(FontVariation.weight(w), FontVariation.Setting("opsz", 72f), FontVariation.Setting("SOFT", 50f)),
-)
+private fun gelasio(w: Int) = Font(R.font.gelasio, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 
 val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
-val Fraunces = FontFamily(fraunces(400), fraunces(500), fraunces(600), fraunces(700))
+/** 2.0: belge ve kart başlıkları için Gelasio (eski adıyla korunuyor). */
+val Fraunces = FontFamily(gelasio(400), gelasio(500), gelasio(600), gelasio(700))
+val Gelasio = Fraunces
+
+/** Nüsha 2.0 paleti: kâğıt #f3f1ec, beyaz #ffffff, indigo #4f46e5, gök #0ea5e9, mürekkep #1a1e3a. */
+object NC {
+    val Paper = Color(0xFFF3F1EC); val White = Color(0xFFFFFFFF); val Indigo = Color(0xFF4F46E5); val Sky = Color(0xFF0EA5E9); val Ink = Color(0xFF1A1E3A)
+    val Good = Color(0xFF16A34A); val Bad = Color(0xFFE0567A); val Warn = Color(0xFFF59E0B); val Again = Color(0xFFE0567A); val Hard = Color(0xFFF59E0B); val Easy = Color(0xFF0EA5E9)
+}
 
 @Immutable
 data class Extra(
@@ -51,58 +56,58 @@ data class Extra(
 )
 
 val LocalExtra = staticCompositionLocalOf {
-    Extra(Color(0xFF1F6F5C), Color(0xFFB8893B), Color(0x14000000), Color(0xFF6E6A64), Color(0xFFEDEAE5), Color(0xEFFFFFFF), Color(0x22000000), false)
+    Extra(Color(0xFF4F46E5), Color(0xFF0EA5E9), Color(0x14000000), Color(0xFF6B6F86), Color(0xFFEAE7E0), Color(0xEFFFFFFF), Color(0x22000000), false)
 }
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF1F6F5C),
+    primary = Color(0xFF4F46E5),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD5EDE5),
-    onPrimaryContainer = Color(0xFF0B3A2F),
-    secondary = Color(0xFFB8893B),
+    primaryContainer = Color(0xFFE0E7FF),
+    onPrimaryContainer = Color(0xFF1E1B4B),
+    secondary = Color(0xFF0EA5E9),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF3E6CC),
-    onSecondaryContainer = Color(0xFF4A3410),
-    tertiary = Color(0xFF6F9BD8),
-    background = Color(0xFFF7F5F2),
-    onBackground = Color(0xFF1A1A1A),
+    secondaryContainer = Color(0xFFE0F2FE),
+    onSecondaryContainer = Color(0xFF0C4A6E),
+    tertiary = Color(0xFF0EA5E9),
+    background = Color(0xFFF3F1EC),
+    onBackground = Color(0xFF1A1E3A),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1A1A1A),
-    surfaceVariant = Color(0xFFEFECE7),
-    onSurfaceVariant = Color(0xFF5E5A54),
+    onSurface = Color(0xFF1A1E3A),
+    surfaceVariant = Color(0xFFEAE7E0),
+    onSurfaceVariant = Color(0xFF555A75),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFBFAF8),
-    surfaceContainer = Color(0xFFF3F1ED),
-    surfaceContainerHigh = Color(0xFFEDEAE5),
-    surfaceContainerHighest = Color(0xFFE6E2DC),
-    outline = Color(0xFFD6D1C9),
-    outlineVariant = Color(0xFFE7E3DD),
+    surfaceContainerLow = Color(0xFFFAF9F6),
+    surfaceContainer = Color(0xFFF0EEE8),
+    surfaceContainerHigh = Color(0xFFEAE7E0),
+    surfaceContainerHighest = Color(0xFFE2DFD7),
+    outline = Color(0xFFD5D2CA),
+    outlineVariant = Color(0xFFE6E3DC),
     error = Color(0xFFB3261E),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF4FBF9F),
-    onPrimary = Color(0xFF00281F),
-    primaryContainer = Color(0xFF14463A),
-    onPrimaryContainer = Color(0xFFBDEBDA),
-    secondary = Color(0xFFD9AE5F),
-    onSecondary = Color(0xFF3A2700),
-    secondaryContainer = Color(0xFF4A3812),
-    onSecondaryContainer = Color(0xFFF6DFB3),
-    tertiary = Color(0xFF9DBEEB),
-    background = Color(0xFF0E0F13),
-    onBackground = Color(0xFFECEAE6),
-    surface = Color(0xFF17181D),
-    onSurface = Color(0xFFECEAE6),
-    surfaceVariant = Color(0xFF22242A),
-    onSurfaceVariant = Color(0xFFA7A4A0),
-    surfaceContainerLowest = Color(0xFF0B0C0F),
-    surfaceContainerLow = Color(0xFF131418),
-    surfaceContainer = Color(0xFF1B1C21),
-    surfaceContainerHigh = Color(0xFF222329),
-    surfaceContainerHighest = Color(0xFF2A2C32),
-    outline = Color(0xFF3A3C43),
-    outlineVariant = Color(0xFF2A2C32),
+    primary = Color(0xFF8B8CF8),
+    onPrimary = Color(0xFF14123D),
+    primaryContainer = Color(0xFF2E2A7A),
+    onPrimaryContainer = Color(0xFFE0E7FF),
+    secondary = Color(0xFF38BDF8),
+    onSecondary = Color(0xFF062B3F),
+    secondaryContainer = Color(0xFF0C4A6E),
+    onSecondaryContainer = Color(0xFFE0F2FE),
+    tertiary = Color(0xFF38BDF8),
+    background = Color(0xFF10122A),
+    onBackground = Color(0xFFECEDF7),
+    surface = Color(0xFF181B36),
+    onSurface = Color(0xFFECEDF7),
+    surfaceVariant = Color(0xFF232747),
+    onSurfaceVariant = Color(0xFFA9ADC8),
+    surfaceContainerLowest = Color(0xFF0B0D20),
+    surfaceContainerLow = Color(0xFF14172F),
+    surfaceContainer = Color(0xFF1B1E3A),
+    surfaceContainerHigh = Color(0xFF232747),
+    surfaceContainerHighest = Color(0xFF2B2F52),
+    outline = Color(0xFF3A3F66),
+    outlineVariant = Color(0xFF2B2F52),
     error = Color(0xFFF2B8B5),
 )
 
@@ -146,13 +151,13 @@ fun NushaTheme(appTheme: AppTheme, dynamic: Boolean, content: @Composable () -> 
         if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
     } else if (dark) DarkColors else LightColors
     val extra = if (dark) Extra(
-        course = scheme.primary, book = Color(0xFFD9AE5F), cardBorder = Color(0x14FFFFFF),
-        muted = Color(0xFF9A978F), subtle = Color(0xFF1F2026), glass = Color(0xE61A1B20),
+        course = scheme.primary, book = Color(0xFF38BDF8), cardBorder = Color(0x14FFFFFF),
+        muted = Color(0xFF9A9EBB), subtle = Color(0xFF20243F), glass = Color(0xE6181B36),
         shadow = Color(0x66000000), isDark = true,
     ) else Extra(
-        course = scheme.primary, book = Color(0xFFB8893B), cardBorder = Color(0x12000000),
-        muted = Color(0xFF7A766F), subtle = Color(0xFFEFECE7), glass = Color(0xEEFDFCFA),
-        shadow = Color(0x1F2A2118), isDark = false,
+        course = scheme.primary, book = Color(0xFF0EA5E9), cardBorder = Color(0x121A1E3A),
+        muted = Color(0xFF6B6F86), subtle = Color(0xFFEAE7E0), glass = Color(0xEEFFFFFF),
+        shadow = Color(0x1F1A1E3A), isDark = false,
     )
     CompositionLocalProvider(LocalExtra provides extra) {
         MaterialTheme(colorScheme = scheme, typography = AppTypography) {

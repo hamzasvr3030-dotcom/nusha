@@ -121,6 +121,7 @@ fun DictSheet(raw: String, docId: String, onDismiss: () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.navigationBarsPadding().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            if (Translate.looksEnglish(raw)) { EnglishEntry(raw.trim(), docId); Spacer(Modifier.height(18.dp)) }
             Text("TDK Güncel Türkçe Sözlük", style = MaterialTheme.typography.labelSmall, color = LocalExtra.current.muted)
             Spacer(Modifier.height(6.dp))
             when (val r = result) {
@@ -266,5 +267,66 @@ fun GoalLine(label: String, value: Int, goal: Int) {
             style = MaterialTheme.typography.labelLarge.merge(TabularNums),
             color = if (value >= goal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+
+/** İngilizce → Türkçe (cihaz içi, çevrimdışı) anlam kartı; Kelimelerim'e eklenebilir. */
+@Composable
+fun EnglishEntry(word: String, docId: String) {
+    val lib by App.store.state.collectAsState()
+    val res by produceState<Result<String>?>(null, word) { value = Translate.en2tr(word) }
+    val w = word.trim().trim('.', ',', ';', ':', '!', '?', '"', '(', ')').lowercase()
+    val saved = lib.words.any { it.word.equals(w, true) }
+    Text("İNGİLİZCE → TÜRKÇE · ÇEVRİMDIŞI", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+    Spacer(Modifier.height(6.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(w, style = MaterialTheme.typography.displaySmall)
+            when (val r = res) {
+                null -> Text("Çevriliyor… (ilk kullanımda dil paketi bir kez indirilir)", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                else -> r.fold({ Text(it, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) },
+                    { Text("Dil paketi indirilemedi. İnternete bağlanıp bir kez dene; sonra çevrimdışı çalışır.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) })
+            }
+        }
+        val meaning = res?.getOrNull()
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(LocalExtra.current.subtle).clickable(enabled = meaning != null || saved) {
+                App.store.update { s -> if (saved) s.copy(words = s.words.filterNot { it.word.equals(w, true) }) else s.copy(words = listOf(SavedWord(w, meaning ?: "", docId, System.currentTimeMillis())) + s.words) }
+                App.toast(if (saved) "Kelime listesinden çıkarıldı" else "Kelimelerime eklendi · Kadraj ve Çevir Bak'ta da görünür")
+            },
+            contentAlignment = Alignment.Center,
+        ) { Icon(if (saved) Icons.Outlined.Star else Icons.Outlined.StarBorder, "Kelimelerime ekle", tint = if (saved) LocalExtra.current.book else MaterialTheme.colorScheme.onSurface) }
+    }
+}
+
+/** Seçili metni çevir (Çevir Bak yoksa cihaz içi). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TranslateSheet(text: String, docId: String, onDismiss: () -> Unit) {
+    val res by produceState<Result<String>?>(null, text) { value = Translate.en2tr(text.trim().replace(Regex("\\s+"), " ")) }
+    val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.navigationBarsPadding().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Text("SEÇİLİ METNİ ÇEVİR · İNGİLİZCE → TÜRKÇE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+            Spacer(Modifier.height(8.dp))
+            Text(text.trim(), style = MaterialTheme.typography.bodyMedium, color = LocalExtra.current.muted)
+            Spacer(Modifier.height(14.dp))
+            when (val r = res) {
+                null -> Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Text("  Çevriliyor…") }
+                else -> r.fold({ tr ->
+                    Text(tr, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(12.dp))
+                    Row {
+                        TextButton(onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(tr)); App.toast("Kopyalandı") }) { Text("Kopyala") }
+                        if (text.trim().split(Regex("\\s+")).size <= 3) TextButton(onClick = {
+                            App.store.update { s -> s.copy(words = listOf(SavedWord(text.trim().lowercase(), tr, docId, System.currentTimeMillis())) + s.words) }; App.toast("Kelimelerime eklendi")
+                        }) { Text("Kelimelerime ekle") }
+                    }
+                }, { Text("Dil paketi indirilemedi. İnternete bağlanıp bir kez dene; sonra çevrimdışı çalışır.", color = MaterialTheme.colorScheme.error) })
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("İpucu: Çevir Bak yüklüyse çeviri onun motoruyla açılır.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+        }
     }
 }

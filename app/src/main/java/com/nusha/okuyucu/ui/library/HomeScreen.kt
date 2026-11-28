@@ -205,7 +205,7 @@ fun HomeScreen(nav: Nav) {
         // Yüzen ekleme düğmesi ve menüsü
         if (fabOpen) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)).clickable(indication = null, interactionSource = null) { fabOpen = false })
         Column(
-            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 20.dp),
+            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 84.dp),
             horizontalAlignment = Alignment.End,
         ) {
             AnimatedVisibility(fabOpen, enter = fadeIn() + slideInVertically { it / 3 } + scaleIn(initialScale = 0.9f), exit = fadeOut() + slideOutVertically { it / 3 } + scaleOut(targetScale = 0.9f)) {

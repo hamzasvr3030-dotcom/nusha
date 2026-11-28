@@ -32,6 +32,13 @@ data class AppSettings(
     val goalMinutes: Int = 30,
     val goalBooksMonth: Int = 2,
     val focusSize: Int = 1,
+    // 2.0
+    val pomoToRota: Boolean = true,
+    val shapeSnap: Boolean = true,
+    val dailyNew: Int = 20,
+    val ttsLine: Boolean = true,
+    val ttsVoice: String = "",
+    val ecoTheme: Boolean = true,
 ) {
     fun themeFor(c: Category) = if (c == Category.BOOK) themeBook else themeCourse
     fun modeFor(c: Category) = if (c == Category.BOOK) modeBook else modeCourse
@@ -78,6 +85,12 @@ class SettingsRepo(context: Context) {
             goalMinutes = prefs.getInt("goalMinutes", d.goalMinutes),
             goalBooksMonth = prefs.getInt("goalBooksMonth", d.goalBooksMonth),
             focusSize = prefs.getInt("focusSize", d.focusSize),
+            pomoToRota = prefs.getBoolean("pomoToRota", d.pomoToRota),
+            shapeSnap = prefs.getBoolean("shapeSnap", d.shapeSnap),
+            dailyNew = prefs.getInt("dailyNew", d.dailyNew),
+            ttsLine = prefs.getBoolean("ttsLine", d.ttsLine),
+            ttsVoice = prefs.getString("ttsVoice", d.ttsVoice) ?: "",
+            ecoTheme = prefs.getBoolean("ecoTheme", d.ecoTheme),
         )
     }
 
@@ -106,6 +119,12 @@ class SettingsRepo(context: Context) {
             .putInt("goalMinutes", s.goalMinutes)
             .putInt("goalBooksMonth", s.goalBooksMonth)
             .putInt("focusSize", s.focusSize)
+            .putBoolean("pomoToRota", s.pomoToRota)
+            .putBoolean("shapeSnap", s.shapeSnap)
+            .putInt("dailyNew", s.dailyNew)
+            .putBoolean("ttsLine", s.ttsLine)
+            .putString("ttsVoice", s.ttsVoice)
+            .putBoolean("ecoTheme", s.ecoTheme)
             .apply()
     }
 }

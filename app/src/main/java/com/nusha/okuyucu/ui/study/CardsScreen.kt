@@ -80,7 +80,7 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 /** Kart görüntülerini çizmek için belge önbelleği. */
-private class DocPool {
+internal class DocPool {
     private val docs = HashMap<String, PdfDoc>()
     private val mutex = Mutex()
     suspend fun get(id: String): PdfDoc? = mutex.withLock {
@@ -90,7 +90,7 @@ private class DocPool {
 }
 
 @Composable
-private fun CardImage(pool: DocPool, card: FlashCard, widthPx: Int, modifier: Modifier = Modifier) {
+internal fun CardImage(pool: DocPool, card: FlashCard, widthPx: Int, modifier: Modifier = Modifier) {
     val bmp by produceState<ImageBitmap?>(null, card.id) {
         val d = pool.get(card.docId) ?: return@produceState
         value = renderRegion(d, card.page, card.rect, widthPx)
@@ -115,7 +115,7 @@ fun CardsScreen(nav: Nav, docIds: List<String>, title: String) {
 
     val s = study
     if (s != null) {
-        StudyView(pool, s, onExit = { study = null }, onAgain = { study = it })
+        ReviewSession(pool, s, title, onExit = { study = null }, onOpen = { id, p -> study = null; nav.openReader(id, p) })
         return
     }
 
@@ -130,7 +130,8 @@ fun CardsScreen(nav: Nav, docIds: List<String>, title: String) {
                 Spacer(Modifier.height(18.dp))
                 if (cards.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StartButton(Icons.Outlined.Shuffle, "Karışık çalış", Modifier.weight(1f), primary = true) { study = cards.shuffled() }
+                        val due = com.nusha.okuyucu.data.Study.dueCards(lib, docIds.ifEmpty { null })
+                        StartButton(Icons.Outlined.Shuffle, if (due.isNotEmpty()) "Bugünkü tekrar (${due.size})" else "Karışık çalış", Modifier.weight(1f), primary = true) { study = due.ifEmpty { cards.shuffled() } }
                         val weak = cards.filter { it.unknown > it.known }
                         StartButton(Icons.Outlined.Replay, "Zorlananlar (${weak.size})", Modifier.weight(1f), primary = false) {
                             if (weak.isEmpty()) App.toast("Henüz zorlandığın kart yok") else study = weak.shuffled()
@@ -150,7 +151,7 @@ fun CardsScreen(nav: Nav, docIds: List<String>, title: String) {
                         Column(Modifier.weight(1f)) {
                             Text(c.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(
-                                (lib.docs[c.docId]?.title ?: "") + " · s. ${c.page + 1}" + if (c.known + c.unknown > 0) " · ${c.known}✓ ${c.unknown}✗" else "",
+                                (lib.docs[c.docId]?.title ?: "") + " · s. ${c.page + 1}" + when { c.state == 0 -> " · yeni"; c.due <= System.currentTimeMillis() -> " · tekrar zamanı"; else -> " · " + com.nusha.okuyucu.data.Fsrs.span(c.due - System.currentTimeMillis()) + " sonra" },
                                 style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }

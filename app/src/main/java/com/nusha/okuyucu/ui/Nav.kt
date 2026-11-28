@@ -12,14 +12,26 @@ sealed interface Screen {
     data object Settings : Screen
     data class Cards(val docIds: List<String>, val title: String) : Screen
     data object Words : Screen
+    // 2.0 sekmeler ve çalışma stüdyosu
+    data object Panel : Screen
+    data object ReviewHub : Screen
+    data object Exams : Screen
+    data object Profile : Screen
+    data class ExamPlan(val id: String) : Screen
+    data class Mock(val items: List<String>, val minutes: Int, val title: String, val wrong: Boolean) : Screen
+    data object WrongBook : Screen
+    data class Session(val ids: List<String>, val title: String) : Screen
+    data object Recordings : Screen
 }
 
 class Nav {
-    val stack = mutableStateListOf<Screen>(Screen.Home)
+    val stack = mutableStateListOf<Screen>(Screen.Panel)
     val current: Screen get() = stack.last()
     fun push(s: Screen) { stack.add(s) }
     fun pop(): Boolean = if (stack.size > 1) { stack.removeAt(stack.lastIndex); true } else false
     fun replaceTop(s: Screen) { stack[stack.lastIndex] = s }
+    /** Alt sekmeye geç: yığını o sekmeyle başlat. */
+    fun tab(s: Screen) { stack.clear(); stack.add(s) }
     fun openReader(docId: String, page: Int? = null, external: Boolean = false) {
         // Aynı okuyucu zaten açıksa değiştir
         if (current is Screen.Reader) replaceTop(Screen.Reader(docId, page, external))

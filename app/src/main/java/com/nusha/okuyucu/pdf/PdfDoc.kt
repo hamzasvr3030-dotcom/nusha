@@ -146,6 +146,20 @@ class PdfDoc private constructor(
         return TextSelection(page, ax, ay, bx, by, quads, text)
     }
 
+    /** Sayfanın satırları ve kutuları (sesli okumada satır vurgusu için). */
+    suspend fun lines(page: Int): List<Pair<String, FloatArray>> = withContext(dispatcher) {
+        if (closed) return@withContext emptyList()
+        runCatching {
+            val out = mutableListOf<Pair<String, FloatArray>>()
+            for (b in stext(page).blocks ?: emptyArray()) for (l in b.lines ?: emptyArray()) {
+                val sb = StringBuilder(); l.chars?.forEach { sb.appendCodePoint(it.c) }
+                val s = sb.toString().trim()
+                if (s.isNotEmpty()) out += s to floatArrayOf(l.bbox.x0, l.bbox.y0, l.bbox.x1, l.bbox.y1)
+            }
+            out
+        }.getOrDefault(emptyList())
+    }
+
     suspend fun pageText(page: Int): String = withContext(dispatcher) {
         if (closed) "" else runCatching { stext(page).asText() ?: "" }.getOrDefault("")
     }

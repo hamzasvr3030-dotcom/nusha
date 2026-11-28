@@ -31,6 +31,14 @@ class TtsController(context: Context, private val scope: CoroutineScope) {
     private var job: Job? = null
     private var chunks: List<String> = emptyList()
     private var chunkIndex = 0
+    /** Her parça için (karakter başlangıcı, satır kutusu). */
+    private var chunkLines: List<List<Pair<Int, FloatArray>>> = emptyList()
+    var onLine: ((Pair<Int, FloatArray>?) -> Unit)? = null
+    var docId: String = ""
+
+    /** Türkçe sesler (ses seçimi). */
+    fun voices(): List<android.speech.tts.Voice> = runCatching { tts?.voices?.filter { it.locale.language == "tr" }?.sortedBy { it.name } }.getOrNull().orEmpty()
+    fun setVoice(name: String) { if (name.isBlank()) return; runCatching { tts?.voices?.firstOrNull { it.name == name }?.let { tts?.voice = it } } }
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
@@ -42,6 +50,13 @@ class TtsController(context: Context, private val scope: CoroutineScope) {
             tts?.setSpeechRate(rate)
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
+                override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) {
+                    val ci = id?.substringAfterLast("_c")?.toIntOrNull() ?: return
+                    val ls = chunkLines.getOrNull(ci) ?: return
+                    val hit = ls.lastOrNull { it.first <= start } ?: return
+                    val p = page
+                    scope.launch(Dispatchers.Main) { onLine?.invoke(p to hit.second) }
+                }
                 override fun onError(id: String?) {}
                 override fun onDone(id: String?) {
                     scope.launch(Dispatchers.Main) { onChunkDone(id) }
@@ -64,9 +79,21 @@ class TtsController(context: Context, private val scope: CoroutineScope) {
         onPage?.invoke(p)
         job?.cancel()
         job = scope.launch {
-            val raw = d.pageText(p)
-            val text = clean(raw)
-            chunks = split(text)
+            val lines = if (com.nusha.okuyucu.App.settings.value.ttsLine) d.lines(p).ifEmpty { Ocr.load(docId)[p]?.map { it.text to it.rect }.orEmpty() } else emptyList()
+            if (lines.isNotEmpty()) {
+                // satırları birleştirip parçalara böl; her satırın parça içindeki başlangıcını sakla
+                val cs = mutableListOf<String>(); val cl = mutableListOf<List<Pair<Int, FloatArray>>>()
+                val sb = StringBuilder(); var cur = mutableListOf<Pair<Int, FloatArray>>()
+                for ((s0, r) in lines) {
+                    if (sb.length + s0.length > 700 && sb.isNotEmpty()) { cs += sb.toString(); cl += cur; sb.clear(); cur = mutableListOf() }
+                    if (sb.isNotEmpty()) { if (sb.endsWith("-")) sb.setLength(sb.length - 1) else sb.append(' ') }
+                    cur += sb.length to r; sb.append(s0)
+                }
+                if (sb.isNotBlank()) { cs += sb.toString(); cl += cur }
+                chunks = cs; chunkLines = cl
+            } else {
+                chunks = split(clean(d.pageText(p).ifBlank { Ocr.pageText(docId, p) })); chunkLines = emptyList()
+            }
             chunkIndex = 0
             if (!playing) return@launch
             if (chunks.isEmpty()) speakPage(p + 1) else speakChunk()
@@ -88,7 +115,7 @@ class TtsController(context: Context, private val scope: CoroutineScope) {
 
     fun pause() { playing = false; tts?.stop() }
     fun resume() { if (pdf != null && page >= 0) { playing = true; speakChunk() } }
-    fun stop() { playing = false; tts?.stop(); page = -1; job?.cancel() }
+    fun stop() { playing = false; tts?.stop(); page = -1; job?.cancel(); onLine?.invoke(null) }
     fun skip(delta: Int) { val p = (page + delta).coerceAtLeast(0); playing = true; tts?.stop(); speakPage(p) }
 
     fun shutdown() { stop(); tts?.shutdown(); tts = null }

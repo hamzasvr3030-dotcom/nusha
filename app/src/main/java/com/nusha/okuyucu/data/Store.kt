@@ -204,7 +204,8 @@ class Store(private val context: Context) {
             put("cards", JSONArray().apply {
                 s.cards.forEach { c ->
                     put(JSONObject().put("id", c.id).put("docId", c.docId).put("page", c.page).put("rect", floatsToJson(c.rect))
-                        .put("title", c.title).put("createdAt", c.createdAt).put("known", c.known).put("unknown", c.unknown))
+                        .put("title", c.title).put("createdAt", c.createdAt).put("known", c.known).put("unknown", c.unknown)
+                        .put("st", c.state).put("due", c.due).put("S", c.stability.toDouble()).put("D", c.difficulty.toDouble()).put("reps", c.reps).put("lapses", c.lapses).put("last", c.lastReview))
                 }
             })
             put("words", JSONArray().apply {
@@ -214,6 +215,11 @@ class Store(private val context: Context) {
                 s.collections.forEach { c -> put(JSONObject().put("id", c.id).put("name", c.name).put("docIds", JSONArray(c.docIds)).put("createdAt", c.createdAt)) }
             })
             put("shelves", JSONObject().apply { s.shelves.forEach { (k, v) -> put(k, v.name) } })
+            put("exams", JSONArray().apply { s.exams.forEach { e -> put(JSONObject().put("id", e.id).put("folderId", e.folderId ?: JSONObject.NULL).put("title", e.title).put("day", e.day).put("kind", e.kind).put("createdAt", e.createdAt)) } })
+            put("wrongs", JSONArray().apply { s.wrongs.forEach { w -> put(JSONObject().put("id", w.id).put("docId", w.docId).put("page", w.page).put("label", w.label).put("addedAt", w.addedAt).put("due", w.due).put("step", w.step).put("wrong", w.wrong).put("right", w.right)) } })
+            put("mocks", JSONArray().apply { s.mocks.forEach { m -> put(JSONObject().put("id", m.id).put("at", m.at).put("title", m.title).put("r", JSONArray(m.results)).put("sec", m.seconds)) } })
+            put("recordings", JSONArray().apply { s.recordings.forEach { r -> put(JSONObject().put("id", r.id).put("docId", r.docId).put("at", r.startedAt).put("dur", r.durationMs).put("title", r.title)) } })
+            put("reviewDays", JSONObject().apply { s.reviewDays.forEach { (k, v) -> put(k, v) } })
         }
 
         private fun dataToJson(d: DocData) = JSONObject().apply {
@@ -222,7 +228,7 @@ class Store(private val context: Context) {
                 d.pageTags.forEach { (p, t) -> put(p.toString(), JSONArray(t.toList())) }
             })
             put("notes", JSONArray().apply {
-                d.notes.forEach { put(JSONObject().put("id", it.id).put("page", it.page).put("text", it.text).put("createdAt", it.createdAt)) }
+                d.notes.forEach { put(JSONObject().put("id", it.id).put("page", it.page).put("text", it.text).put("createdAt", it.createdAt).apply { it.recId?.let { r -> put("rec", r); put("recMs", it.recMs) } }) }
             })
             put("highlights", JSONArray().apply {
                 d.highlights.forEach { h ->
@@ -235,7 +241,7 @@ class Store(private val context: Context) {
                 d.ink.forEach { k ->
                     put(JSONObject().put("id", k.id).put("page", k.page).put("color", k.color)
                         .put("width", k.width.toDouble()).put("alpha", k.alpha.toDouble())
-                        .put("createdAt", k.createdAt).put("points", floatsToJson(k.points)))
+                        .put("createdAt", k.createdAt).put("points", floatsToJson(k.points)).apply { k.recId?.let { r -> put("rec", r); put("recMs", k.recMs) } })
                 }
             })
             put("rotations", JSONObject().apply { d.rotations.forEach { (p, r) -> put(p.toString(), r) } })
@@ -295,8 +301,9 @@ class Store(private val context: Context) {
             }
             val cards = o.optJSONArray("cards").objs().map { c ->
                 FlashCard(c.getString("id"), c.getString("docId"), c.getInt("page"), jsonToFloats(c.getJSONArray("rect")),
-                    c.optString("title"), c.optLong("createdAt"), c.optInt("known"), c.optInt("unknown"))
-            }
+                    c.optString("title"), c.optLong("createdAt"), c.optInt("known"), c.optInt("unknown"),
+                    c.optInt("st"), c.optLong("due"), c.optDouble("S", 0.0).toFloat(), c.optDouble("D", 0.0).toFloat(), c.optInt("reps"), c.optInt("lapses"), c.optLong("last"))
+            }.map(Fsrs::migrate)
             val words = o.optJSONArray("words").objs().map { w ->
                 SavedWord(w.getString("word"), w.optString("meaning"), w.optStringOrNull("docId"), w.optLong("createdAt"))
             }
@@ -306,7 +313,14 @@ class Store(private val context: Context) {
             }
             val shelves = mutableMapOf<String, Shelf>()
             o.optJSONObject("shelves")?.let { so -> so.keys().forEach { k -> runCatching { shelves[k] = Shelf.valueOf(so.getString(k)) } } }
-            return LibraryState(folders, docs, states, data, tags, days, docDays, cards, words, collections, shelves)
+            val exams = o.optJSONArray("exams").objs().map { e -> Exam(e.getString("id"), e.optStringOrNull("folderId"), e.optString("title"), e.optLong("day"), e.optString("kind", "Vize"), e.optLong("createdAt")) }
+            val wrongs = o.optJSONArray("wrongs").objs().map { w -> WrongItem(w.getString("id"), w.getString("docId"), w.getInt("page"), w.optString("label"), w.optLong("addedAt"), w.optLong("due"), w.optInt("step"), w.optInt("wrong", 1), w.optInt("right")) }
+            val mocks = o.optJSONArray("mocks").objs().map { m -> val a = m.optJSONArray("r") ?: JSONArray(); MockResult(m.getString("id"), m.optLong("at"), m.optString("title"), (0 until a.length()).map { a.getBoolean(it) }, m.optLong("sec")) }
+            val recs = o.optJSONArray("recordings").objs().map { r -> Recording(r.getString("id"), r.getString("docId"), r.optLong("at"), r.optLong("dur"), r.optString("title")) }
+            val rd = mutableMapOf<String, Int>(); o.optJSONObject("reviewDays")?.let { r -> r.keys().forEach { rd[it] = r.getInt(it) } }
+            // 2.0: "Çıkmış soru" yerleşik etiketi
+            val tags2 = if (tags.none { it.id == "cikmis" }) listOf(DefaultTags[0]) + tags else tags
+            return LibraryState(folders, docs, states, data, tags2, days, docDays, cards, words, collections, shelves, exams, wrongs, mocks, recs, rd)
         }
 
         private fun dataFromJson(o: JSONObject): DocData {
@@ -319,7 +333,7 @@ class Store(private val context: Context) {
                 }
             }
             val notes = o.optJSONArray("notes").objs().map {
-                Note(it.getString("id"), it.getInt("page"), it.getString("text"), it.optLong("createdAt"))
+                Note(it.getString("id"), it.getInt("page"), it.getString("text"), it.optLong("createdAt"), it.optStringOrNull("rec"), it.optLong("recMs"))
             }
             val hl = o.optJSONArray("highlights").objs().map { h ->
                 val qa = h.getJSONArray("quads")
@@ -328,7 +342,7 @@ class Store(private val context: Context) {
             }
             val ink = o.optJSONArray("ink").objs().map { k ->
                 InkStroke(k.getString("id"), k.getInt("page"), k.getLong("color"), k.getDouble("width").toFloat(),
-                    k.optDouble("alpha", 1.0).toFloat(), jsonToFloats(k.getJSONArray("points")), k.optLong("createdAt"))
+                    k.optDouble("alpha", 1.0).toFloat(), jsonToFloats(k.getJSONArray("points")), k.optLong("createdAt"), k.optStringOrNull("rec"), k.optLong("recMs"))
             }
             val rot = mutableMapOf<Int, Int>()
             o.optJSONObject("rotations")?.let { r -> r.keys().forEach { rot[it.toInt()] = r.getInt(it) } }

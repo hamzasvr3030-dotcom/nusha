@@ -2,7 +2,7 @@ package com.nusha.okuyucu.data
 
 enum class Category { COURSE, BOOK }
 enum class ReadMode { PAGED, SCROLL }
-enum class ReaderTheme { DAY, SEPIA, NIGHT }
+enum class ReaderTheme { DAY, SEPIA, NIGHT, GREEN }
 enum class BookSort { RECENT, NAME, ADDED }
 enum class Shelf { READING, TO_READ, FINISHED }
 
@@ -49,6 +49,9 @@ data class Note(
     val page: Int,
     val text: String,
     val createdAt: Long,
+    /** Ses kaydıyla senkron not: kayıt kimliği ve kaydın o anı (ms). */
+    val recId: String? = null,
+    val recMs: Long = 0,
 )
 
 data class Highlight(
@@ -70,6 +73,8 @@ data class InkStroke(
     /** x,y çiftleri — sayfa koordinatlarında. */
     val points: FloatArray,
     val createdAt: Long,
+    val recId: String? = null,
+    val recMs: Long = 0,
 )
 
 /** Kendini test et bandı: sayfanın bir bölgesini kapatır. */
@@ -85,6 +90,15 @@ data class FlashCard(
     val createdAt: Long,
     val known: Int = 0,
     val unknown: Int = 0,
+    // ---- FSRS-4.5 aralıklı tekrar ----
+    /** 0 yeni, 1 öğreniliyor, 2 tekrar, 3 yeniden öğreniliyor */
+    val state: Int = 0,
+    val due: Long = 0,
+    val stability: Float = 0f,
+    val difficulty: Float = 0f,
+    val reps: Int = 0,
+    val lapses: Int = 0,
+    val lastReview: Long = 0,
 )
 
 data class SavedWord(val word: String, val meaning: String, val docId: String?, val createdAt: Long)
@@ -122,6 +136,13 @@ data class LibraryState(
     val collections: List<DocCollection> = emptyList(),
     /** Elle seçilmiş raf (yoksa okuma durumundan hesaplanır). */
     val shelves: Map<String, Shelf> = emptyMap(),
+    // ---- 2.0 çalışma stüdyosu ----
+    val exams: List<Exam> = emptyList(),
+    val wrongs: List<WrongItem> = emptyList(),
+    val mocks: List<MockResult> = emptyList(),
+    val recordings: List<Recording> = emptyList(),
+    /** gün -> tekrar edilen kart sayısı */
+    val reviewDays: Map<String, Int> = emptyMap(),
 ) {
     fun shelfOf(id: String): Shelf {
         shelves[id]?.let { return it }
@@ -139,14 +160,15 @@ data class LibraryState(
 }
 
 val DefaultTags = listOf(
+    Tag("cikmis", "Çıkmış soru", 0xFFE0567AL, true),
     Tag("sinav", "Sınav", 0xFFE07A6FL, true),
     Tag("formul", "Formül", 0xFF6F9BD8L, true),
     Tag("onemli", "Önemli", 0xFFE3B65BL, true),
 )
 
 val FolderColors = listOf(
-    0xFF1F6F5CL, 0xFF3F6FB5L, 0xFF8A5BB8L, 0xFFB5523FL,
-    0xFFB8893BL, 0xFF2F8C9CL, 0xFF6B7A3AL, 0xFFA8476FL,
+    0xFF4F46E5L, 0xFF0EA5E9L, 0xFF10B981L, 0xFFE0567AL,
+    0xFFF59E0BL, 0xFF8B5CF6L, 0xFF14B8A6L, 0xFFF97316L,
 )
 
 val TagPalette = listOf(
@@ -157,5 +179,20 @@ val TagPalette = listOf(
 val HighlightColors = listOf(0xFFFFE066L, 0xFF9BE6A5L, 0xFFFFA3C7L, 0xFF8EC9FFL)
 
 val InkColors = listOf(
-    0xFF1A1A1AL, 0xFFD64545L, 0xFF2F6FD6L, 0xFF1F8F5CL, 0xFFE0A21FL, 0xFF8A4FD1L,
+    0xFF1A1E3AL, 0xFFD64545L, 0xFF4F46E5L, 0xFF0EA5E9L, 0xFF1F8F5CL, 0xFFE0A21FL, 0xFF8A4FD1L, 0xFFE0567AL,
 )
+
+/** Sınav: bir ders klasörüne bağlı tarih. */
+data class Exam(val id: String, val folderId: String?, val title: String, val day: Long, val kind: String = "Vize", val createdAt: Long = 0)
+
+/** Yanlış defteri: yanlış işaretlenen soru sayfası; 1-3-7 gün aralıkla yeniden sorulur. */
+data class WrongItem(
+    val id: String, val docId: String, val page: Int, val label: String,
+    val addedAt: Long, val due: Long, val step: Int = 0, val wrong: Int = 1, val right: Int = 0,
+)
+
+/** Deneme sınavı sonucu. */
+data class MockResult(val id: String, val at: Long, val title: String, val results: List<Boolean>, val seconds: Long)
+
+/** Ders kaydı (ses dosyası filesDir/rec/<id>.m4a). */
+data class Recording(val id: String, val docId: String, val startedAt: Long, val durationMs: Long, val title: String)

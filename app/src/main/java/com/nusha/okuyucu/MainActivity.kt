@@ -98,7 +98,11 @@ class MainActivity : FragmentActivity() {
         intent ?: return
         when (intent.action) {
             Intent.ACTION_VIEW -> intent.data?.let {
-                if (com.nusha.okuyucu.util.DefaultOpener.isProbe(it)) {
+                if (it.scheme == "nusha") {
+                    val doc = it.getQueryParameter("doc"); val page = it.getQueryParameter("page")?.toIntOrNull()
+                    if (it.host == "open" && doc != null && App.store.state.value.docs[doc] != null) nav.openReader(doc, page)
+                    else nav.tab(com.nusha.okuyucu.ui.Screen.ReviewHub)
+                } else if (com.nusha.okuyucu.util.DefaultOpener.isProbe(it)) {
                     App.toast("Tamam — PDF'ler artık Nüsha ile açılacak")
                     firstStart = false
                     if (nav.current != com.nusha.okuyucu.ui.Screen.Settings) nav.push(com.nusha.okuyucu.ui.Screen.Settings)
@@ -106,6 +110,11 @@ class MainActivity : FragmentActivity() {
             }
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { pendingUri.value = it }
             WidgetUpdater.ACTION_CONTINUE -> intent.getStringExtra(WidgetUpdater.EXTRA_DOC)?.let { pendingDoc.value = it }
+            com.nusha.okuyucu.widget.ReviewWidget.ACTION_REVIEW -> {
+                val due = com.nusha.okuyucu.data.Study.dueCards(App.store.state.value, newLimit = App.settings.value.dailyNew)
+                nav.tab(com.nusha.okuyucu.ui.Screen.ReviewHub)
+                if (due.isNotEmpty()) nav.push(com.nusha.okuyucu.ui.Screen.Session(due.map { it.id }, "Bugünkü tekrar"))
+            }
         }
         if (!initial) firstStart = false
     }

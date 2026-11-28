@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -40,6 +41,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ZoomOut
+import androidx.compose.material.icons.outlined.ZoomIn
+import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.Redo
@@ -52,8 +60,10 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.FitScreen
 import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.FormatColorReset
 import androidx.compose.material.icons.outlined.Draw
@@ -166,7 +176,8 @@ fun ReaderScreen(nav: Nav, docId: String, startPage: Int?) {
     val lib by App.store.state.collectAsState()
     val doc = lib.docs[docId]
     var password by remember { mutableStateOf<String?>(null) }
-    val load by produceState<Load>(Load.Loading, docId, password) {
+    val reload by App.reload.collectAsState()
+    val load by produceState<Load>(Load.Loading, docId, password, reload[docId]) {
         val file = App.store.fileFor(docId)
         value = if (!file.exists()) Load.Failed("PDF dosyası bulunamadı.") else try {
             Load.Ready(PdfDoc.open(file, File(App.store.metaDir, "$docId.meta"), password))
@@ -280,6 +291,10 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
     var cardDraft by remember { mutableStateOf<CardDraft?>(null) }
     var dictWord by remember { mutableStateOf<String?>(null) }
     var maskDelete by remember { mutableStateOf<Pair<com.nusha.okuyucu.data.Mask, PaneController>?>(null) }
+    var insertAsk by remember { mutableStateOf(false) }
+    var ocrProgress by remember { mutableFloatStateOf(-1f) }
+    var translateText by remember { mutableStateOf<String?>(null) }
+    var cardMade by remember { mutableLongStateOf(0L) }
     val sessionSeen = remember { mutableSetOf<Int>() }
     var sessionSecs by remember { mutableLongStateOf(0L) }
     val startCounts = remember {
@@ -446,6 +461,12 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
             App.toast(if (ok) "Çizimlerle birlikte PDF kaydedildi" else "PDF kaydedilemedi")
         }
     }
+    val summaryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) scope.launch { App.toast(if (SummaryPdf.export(context, cDocId, uri)) "Vurgu özeti PDF'i kaydedildi" else "PDF kaydedilemedi") }
+    }
+    val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok && AudioNotes.start(context, cDocId)) App.toast("Ders kaydı başladı · notlar kayda bağlanıyor") else if (!ok) App.toast("Mikrofon izni gerekli")
+    }
     val exportNotes = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) scope.launch {
             val ok = App.backup.exportNotes(cDocId, uri)
@@ -522,6 +543,7 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
                     onRemove = { if (c.removeSelectedHighlights()) { haptic(); undoHint = "Vurgu kaldırıldı" } },
                     onNote = { notePage = sel.page; noteAppend = sel.text; c.clearSelection() },
                     onDict = { dictWord = sel.text; c.clearSelection() },
+                    onTranslate = { val tx = sel.text; c.clearSelection(); if (!com.nusha.okuyucu.eco.Eco.translate(context, tx)) translateText = tx },
                     onCard = {
                         c.selectionRect()?.let { (pg, r) -> cardDraft = CardDraft(cDocId, cPdf, pg, r, sel.text) }
                         c.clearSelection()
@@ -623,7 +645,7 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
                 onNavigator = { navTab = if (outline.isNotEmpty()) 0 else 2; sheet = "nav" },
                 onThumbs = { showThumbs = true },
                 onTheme = {
-                    val next = when (theme) { ReaderTheme.DAY -> ReaderTheme.SEPIA; ReaderTheme.SEPIA -> ReaderTheme.NIGHT; ReaderTheme.NIGHT -> ReaderTheme.DAY }
+                    val next = when (theme) { ReaderTheme.DAY -> ReaderTheme.SEPIA; ReaderTheme.SEPIA -> ReaderTheme.GREEN; ReaderTheme.GREEN -> ReaderTheme.NIGHT; ReaderTheme.NIGHT -> ReaderTheme.DAY }
                     App.store.updateState(docId) { it.copy(theme = next) }
                 },
                 onMode = {
@@ -695,6 +717,51 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
             )
         }
 
+        // ---- Kalemle dikdörtgen çizildi: formül kartına dönüştür ----
+        val rs2 = c.rectSuggest
+        LaunchedEffect(rs2) { if (rs2 != null) { delay(7000); if (c.rectSuggest === rs2) c.rectSuggest = null } }
+        AnimatedVisibility(rs2 != null && c.inkTool != null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 12.dp), enter = fadeIn() + slideInVertically { -it }, exit = fadeOut()) {
+            Glass(shape = RoundedCornerShape(50)) {
+                Row(Modifier.clickable { rs2?.let { (pg, r) -> cardDraft = CardDraft(cDocId, cPdf, pg, r, ""); c.rectSuggest = null } }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Text("  Çerçeveyi formül kartına dönüştür", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        LaunchedEffect(cardMade) { if (cardMade > 0) { delay(2600); cardMade = 0 } }
+        AnimatedVisibility(cardMade > 0, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 12.dp), enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut()) {
+            Row(Modifier.clip(CircleShape).background(com.nusha.okuyucu.ui.theme.NC.Good).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Text("  Karta dönüştü", style = MaterialTheme.typography.labelLarge, color = Color.White)
+            }
+        }
+        if (ocrProgress >= 0f) Box(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 60.dp)) {
+            Glass(shape = RoundedCornerShape(50)) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(progress = { ocrProgress }, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("  Sayfalar tanınıyor · %${(ocrProgress * 100).roundToInt()}", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        // ---- Ders kaydı rozeti ----
+        if (AudioNotes.recId != null) {
+            LaunchedEffect(Unit) { while (true) { AudioNotes.elapsed = AudioNotes.current(AudioNotes.recDoc ?: "")?.second ?: 0; delay(1000) } }
+            Row(
+                Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp).clip(CircleShape).background(Color(0xCCE0567A))
+                    .clickable { AudioNotes.stop(context) }.padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(Color.White))
+                Text("  Kayıt ${AudioNotes.fmt(AudioNotes.elapsed)}", style = MaterialTheme.typography.labelMedium.merge(TabularNums), color = Color.White)
+            }
+        }
+        // ---- Alt bilgi: sayfa ve oturum süresi ----
+        if (!chrome && c.inkTool == null && tts.page < 0) Text(
+            "s. ${curPage + 1} / ${c.pageCount} · ${sessionSecs / 60} dk",
+            style = MaterialTheme.typography.labelSmall.merge(TabularNums), color = if (extra.isDark || theme == ReaderTheme.NIGHT) Color.White.copy(alpha = 0.55f) else Color(0x991A1E3A),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 4.dp),
+        )
+
         if (showThumbs) ThumbnailGrid(c, onPick = { c.goTo(it); showThumbs = false }, onDismiss = { showThumbs = false })
     }
 
@@ -749,6 +816,22 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
             focusSize = settings.focusSize,
             onFocusSize = { v -> App.settings.update { it.copy(focusSize = v) } },
             onDismiss = { sheet = null },
+            studio = { key ->
+                sheet = null
+                when (key) {
+                    "summary" -> summaryLauncher.launch("${lib.docs[cDocId]?.title ?: "belge"} - vurgu özeti.pdf")
+                    "insert" -> insertAsk = true
+                    "rec" -> if (AudioNotes.recId != null) AudioNotes.stop(context) else if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        if (AudioNotes.start(context, cDocId)) App.toast("Ders kaydı başladı · notlar kayda bağlanıyor") else App.toast("Kayıt başlatılamadı")
+                    } else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
+                    "ocr" -> scope.launch {
+                        ocrProgress = 0f
+                        val n = runCatching { Ocr.run(context, cPdf, cDocId) { ocrProgress = it } }.getOrElse { App.toast("OCR çalıştırılamadı"); -1 }
+                        ocrProgress = -1f
+                        if (n >= 0) App.toast(if (n == 0) "Taranmış sayfa bulunamadı; belge zaten aranabilir" else "$n sayfa tanındı · artık aranabilir")
+                    }
+                }
+            },
         )
     }
     if (notePage >= 0) NoteSheet(c, notePage, noteAppend, onDismiss = { notePage = -1; noteAppend = null })
@@ -773,8 +856,32 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
             App.toast("Kitaplığa eklendi: " + if (cat == Category.BOOK) "Kitaplar" else "Dersler")
         }
     }
-    cardDraft?.let { d -> CardCreateDialog(d.pdf, d.docId, d.page, d.rect, d.text) { cardDraft = null } }
+    cardDraft?.let { d ->
+        val before = remember { App.store.state.value.cards.size }
+        CardCreateDialog(d.pdf, d.docId, d.page, d.rect, d.text) { cardDraft = null; if (App.store.state.value.cards.size > before) cardMade = System.currentTimeMillis() }
+    }
     dictWord?.let { w -> DictSheet(w, cDocId) { dictWord = null } }
+    translateText?.let { tx -> TranslateSheet(tx, cDocId) { translateText = null } }
+    if (insertAsk) AlertDialog(
+        onDismissRequest = { insertAsk = false }, shape = RoundedCornerShape(28.dp),
+        title = { Text("Araya not sayfası") },
+        text = { Text("Sayfa ${curPage + 1}'in arkasına eklenecek sayfa türünü seç. Notların ve işaretlerin yeni sayfa düzenine göre kayar.") },
+        confirmButton = {
+            Row {
+                PageInsert.Kind.entries.forEach { k ->
+                    TextButton(onClick = {
+                        insertAsk = false
+                        val at = curPage + 1
+                        scope.launch {
+                            App.toast("Sayfa ekleniyor…")
+                            if (PageInsert.insert(cDocId, at, k)) { App.toast("${k.label} sayfa eklendi"); nav.replaceTop(com.nusha.okuyucu.ui.Screen.Reader(docId, at)); App.reloadDoc(docId) } else App.toast("Bu PDF'e sayfa eklenemedi")
+                        }
+                    }) { Text(k.label) }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = { insertAsk = false }) { Text("Vazgeç") } },
+    )
     maskDelete?.let { (m, pc) ->
         AlertDialog(
             onDismissRequest = { maskDelete = null }, shape = RoundedCornerShape(28.dp),
@@ -797,7 +904,11 @@ private fun startTts(tts: TtsController, c: PaneController, pdf: PdfDoc) {
     when (tts.available) {
         false -> App.toast("Türkçe ses bulunamadı. Telefon ayarlarından metin okuma (TTS) için Türkçe ses paketi yükle.")
         null -> App.toast("Ses motoru hazırlanıyor, birazdan tekrar dene.")
-        true -> tts.start(pdf, c.currentPage) { p -> if (c.currentPage != p) c.goTo(p, animate = true) }
+        true -> {
+            tts.docId = c.docId; tts.onLine = { c.speakLine = it }
+            tts.setVoice(App.settings.value.ttsVoice)
+            tts.start(pdf, c.currentPage) { p -> if (c.currentPage != p) c.goTo(p, animate = true) }
+        }
     }
 }
 
@@ -885,7 +996,7 @@ private fun BottomBar(c: PaneController, cur: Int, theme: ReaderTheme, onNavigat
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     BarIcon(Icons.AutoMirrored.Outlined.FormatListBulleted, "İçindekiler", onClick = onNavigator)
                     BarIcon(Icons.Outlined.GridView, "Küçük resimler", onClick = onThumbs)
-                    BarIcon(when (theme) { ReaderTheme.DAY -> Icons.Outlined.LightMode; ReaderTheme.SEPIA -> Icons.Outlined.WbTwilight; ReaderTheme.NIGHT -> Icons.Outlined.DarkMode }, "Tema", onClick = onTheme)
+                    BarIcon(when (theme) { ReaderTheme.DAY -> Icons.Outlined.LightMode; ReaderTheme.SEPIA -> Icons.Outlined.WbTwilight; ReaderTheme.GREEN -> Icons.Outlined.Eco; ReaderTheme.NIGHT -> Icons.Outlined.DarkMode }, "Tema", onClick = onTheme)
                     BarIcon(if (c.mode == ReadMode.PAGED) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, "Sayfa geçişi", onClick = onMode)
                     BarIcon(Icons.Outlined.PlayArrow, "Sesli oku", onClick = onTts)
                 }
@@ -951,7 +1062,7 @@ private fun SearchBar(c: PaneController, onClose: () -> Unit) {
 @Composable
 private fun SelectionBar(
     modifier: Modifier, current: Set<Long>, onCopy: () -> Unit, onHighlight: (Long) -> Unit, onRemove: () -> Unit,
-    onNote: () -> Unit, onDict: () -> Unit, onCard: () -> Unit,
+    onNote: () -> Unit, onDict: () -> Unit, onCard: () -> Unit, onTranslate: () -> Unit,
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Glass(shape = RoundedCornerShape(22.dp)) {
@@ -959,6 +1070,7 @@ private fun SelectionBar(
             Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 SelAction(Icons.Outlined.ContentCopy, "Kopyala", onCopy)
                 SelAction(Icons.AutoMirrored.Outlined.MenuBook, "Sözlük", onDict)
+                SelAction(Icons.Outlined.Translate, "Çevir", onTranslate)
                 SelAction(Icons.Outlined.Style, "Kart", onCard)
                 SelAction(Icons.AutoMirrored.Outlined.StickyNote2, "Not", onNote)
             }
@@ -1006,17 +1118,21 @@ class CardDraft(val docId: String, val pdf: PdfDoc, val page: Int, val rect: Flo
 
 @Composable
 private fun InkBar(c: PaneController, onDone: () -> Unit) {
+    val settings by App.settings.flow.collectAsState()
+    val extra = LocalExtra.current
+    val ctx = LocalContext.current
     Glass(Modifier.navigationBarsPadding().padding(10.dp).fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ToolButton(Icons.Rounded.Create, "Kalem", c.inkTool == InkTool.PEN) { c.inkTool = InkTool.PEN }
-                ToolButton(Icons.Rounded.Brush, "Fosforlu", c.inkTool == InkTool.MARKER) { c.inkTool = InkTool.MARKER; if (c.inkColor == InkColors[0]) c.inkColor = InkColors[4] }
-                ToolButton(Icons.Rounded.AutoFixNormal, "Silgi", c.inkTool == InkTool.ERASER) { c.inkTool = InkTool.ERASER }
-                Spacer(Modifier.weight(1f))
-                BarIcon(Icons.AutoMirrored.Outlined.Undo, "Geri al", if (c.undo.isEmpty()) LocalExtra.current.muted else MaterialTheme.colorScheme.onSurface) { c.undo() }
-                BarIcon(Icons.AutoMirrored.Outlined.Redo, "Yinele", if (c.redo.isEmpty()) LocalExtra.current.muted else MaterialTheme.colorScheme.onSurface) { c.redo() }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                ToolButton(Icons.Rounded.Create, "Kalem", c.inkTool == InkTool.PEN) { c.inkTool = InkTool.PEN; c.lassoClear() }
+                ToolButton(Icons.Rounded.Brush, "Fosforlu", c.inkTool == InkTool.MARKER) { c.inkTool = InkTool.MARKER; c.lassoClear(); if (c.inkColor == InkColors[0]) c.inkColor = InkColors[5] }
+                ToolButton(Icons.Rounded.Gesture, "Kement", c.inkTool == InkTool.LASSO) { c.inkTool = InkTool.LASSO }
+                ToolButton(Icons.Rounded.AutoFixNormal, "Silgi", c.inkTool == InkTool.ERASER) { c.inkTool = InkTool.ERASER; c.lassoClear() }
+                Spacer(Modifier.width(4.dp))
+                BarIcon(Icons.AutoMirrored.Outlined.Undo, "Geri al", if (c.undo.isEmpty()) extra.muted else MaterialTheme.colorScheme.onSurface) { c.undo() }
+                BarIcon(Icons.AutoMirrored.Outlined.Redo, "Yinele", if (c.redo.isEmpty()) extra.muted else MaterialTheme.colorScheme.onSurface) { c.redo() }
                 Box(
-                    Modifier.padding(start = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onDone).padding(horizontal = 14.dp, vertical = 9.dp),
+                    Modifier.padding(start = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { c.lassoClear(); onDone() }.padding(horizontal = 14.dp, vertical = 9.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
@@ -1025,32 +1141,74 @@ private fun InkBar(c: PaneController, onDone: () -> Unit) {
                     }
                 }
             }
-            if (c.inkTool != InkTool.ERASER) {
+            val lassoActive = c.inkTool == InkTool.LASSO && c.lassoSel.isNotEmpty()
+            if (c.inkTool != InkTool.ERASER && (c.inkTool != InkTool.LASSO || lassoActive)) {
                 Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     InkColors.forEach { col ->
-                        val sel = c.inkColor == col
+                        val sel = !lassoActive && c.inkColor == col
                         Box(
-                            Modifier.padding(4.dp).size(if (sel) 30.dp else 26.dp).clip(CircleShape).background(col.toColor())
+                            Modifier.padding(3.dp).size(if (sel) 30.dp else 26.dp).clip(CircleShape).background(col.toColor())
                                 .border(if (sel) 3.dp else 0.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                                .clickable { c.inkColor = col }
+                                .clickable { if (lassoActive) c.lassoRecolor(col) else c.inkColor = col }
                         )
                     }
-                    Spacer(Modifier.weight(1f))
-                    listOf(0, 1, 2).forEach { w ->
-                        val sel = c.inkWidth == w
-                        Box(
-                            Modifier.size(36.dp).clip(CircleShape).background(if (sel) LocalExtra.current.subtle else Color.Transparent).clickable { c.inkWidth = w },
-                            contentAlignment = Alignment.Center,
-                        ) { Box(Modifier.size((4 + w * 5).dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface)) }
+                    if (!lassoActive) {
+                        Spacer(Modifier.width(6.dp))
+                        listOf(0, 1, 2).forEach { w ->
+                            val sel = c.inkWidth == w
+                            Box(
+                                Modifier.size(34.dp).clip(CircleShape).background(if (sel) extra.subtle else Color.Transparent).clickable { c.inkWidth = w },
+                                contentAlignment = Alignment.Center,
+                            ) { Box(Modifier.size((4 + w * 5).dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface)) }
+                        }
                     }
                 }
             }
-            Text(
-                "Tek parmakla çiz, iki parmakla kaydır ve yakınlaştır",
-                style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted, modifier = Modifier.padding(start = 6.dp, top = 2.dp),
-            )
+            if (lassoActive) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
+                    Text("${c.lassoSel.size} çizim seçili · sürükleyerek taşı", style = MaterialTheme.typography.labelMedium, color = extra.muted, modifier = Modifier.padding(end = 8.dp))
+                    MiniAction(Icons.Outlined.ZoomIn, "Büyüt") { c.lassoScale(1.2f) }
+                    MiniAction(Icons.Outlined.ZoomOut, "Küçült") { c.lassoScale(1 / 1.2f) }
+                    MiniAction(Icons.Outlined.DeleteOutline, "Sil") { c.lassoDelete() }
+                    val rec = c.selectedStrokes().firstOrNull { it.recId != null }
+                    if (rec != null) MiniAction(Icons.Outlined.PlayArrow, "Kaydı çal") { AudioNotes.play(ctx, rec.recId!!, rec.recMs) }
+                }
+            } else if (c.inkTool == InkTool.LASSO) {
+                Text("Seçmek istediğin çizimlerin etrafını çiz", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(start = 6.dp, top = 6.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState())) {
+                PaneController.favorites.forEach { f ->
+                    Row(
+                        Modifier.padding(end = 6.dp).clip(CircleShape).background(extra.subtle).clickable { c.applyFavorite(f) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(if (f.tool == InkTool.MARKER) Icons.Rounded.Brush else Icons.Rounded.Create, null, tint = f.color.toColor(), modifier = Modifier.size(16.dp))
+                        Box(Modifier.padding(start = 4.dp).size((3 + f.width * 3).dp).clip(CircleShape).background(f.color.toColor()))
+                    }
+                }
+                Row(
+                    Modifier.clip(CircleShape).background(if (settings.shapeSnap) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else extra.subtle)
+                        .clickable { App.settings.update { it.copy(shapeSnap = !it.shapeSnap) } }.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Category, null, tint = if (settings.shapeSnap) MaterialTheme.colorScheme.primary else extra.muted, modifier = Modifier.size(16.dp))
+                    Text(" Şekil tanıma", style = MaterialTheme.typography.labelMedium, color = if (settings.shapeSnap) MaterialTheme.colorScheme.primary else extra.muted)
+                }
+                Text("  Tek parmakla çiz, iki parmakla kaydır", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
         }
+    }
+}
+
+@Composable
+private fun MiniAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.padding(end = 6.dp).clip(CircleShape).background(LocalExtra.current.subtle).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, modifier = Modifier.size(16.dp))
+        Text(" $label", style = MaterialTheme.typography.labelMedium)
     }
 }
 

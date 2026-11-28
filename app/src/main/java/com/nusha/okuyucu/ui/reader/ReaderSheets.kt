@@ -49,6 +49,11 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.VerticalSplit
 import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.Summarize
+import androidx.compose.material.icons.outlined.NoteAdd
+import androidx.compose.material.icons.outlined.StopCircle
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.CenterFocusStrong
@@ -323,15 +328,28 @@ fun NoteSheet(c: PaneController, page: Int, append: String? = null, onDismiss: (
         App.store.updateData(c.docId) { d ->
             val others = d.notes.filterNot { it.page == page }
             if (text.isBlank()) d.copy(notes = others)
-            else d.copy(notes = others + (existing?.copy(text = text.trim()) ?: com.nusha.okuyucu.data.Note(Store.newId(), page, text.trim(), System.currentTimeMillis())))
+            else {
+                val rec = AudioNotes.current(c.docId)
+                d.copy(notes = others + (existing?.copy(text = text.trim(), recId = existing.recId ?: rec?.first, recMs = if (existing.recId == null) rec?.second ?: 0 else existing.recMs)
+                    ?: com.nusha.okuyucu.data.Note(Store.newId(), page, text.trim(), System.currentTimeMillis(), rec?.first, rec?.second ?: 0)))
+            }
         }
     }
+    val ctxA = androidx.compose.ui.platform.LocalContext.current
     ModalBottomSheet(onDismissRequest = { save(); onDismiss() }, sheetState = state, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Sayfa ${page + 1} notu", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 if (existing != null) Icon(Icons.Outlined.DeleteOutline, "Sil", tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.clip(CircleShape).clickable { text = ""; save(); onDismiss() }.padding(8.dp))
+            }
+            if (existing?.recId != null) Row(
+                Modifier.padding(top = 6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f))
+                    .clickable { AudioNotes.play(ctxA, existing.recId, existing.recMs) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.PlayArrow, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
+                Text(" Ders kaydının o anı · ${AudioNotes.fmt(existing.recMs)}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
@@ -373,6 +391,7 @@ fun OptionsSheet(
     focusSize: Int,
     onFocusSize: (Int) -> Unit,
     onDismiss: () -> Unit,
+    studio: (String) -> Unit = {},
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = MaterialTheme.colorScheme.surface) {
@@ -384,7 +403,8 @@ fun OptionsSheet(
                 listOf(
                     Triple(ReaderTheme.DAY, "Gündüz", Color.White to Color(0xFF1A1A1A)),
                     Triple(ReaderTheme.SEPIA, "Sepya", Color(0xFFF4ECD8) to Color(0xFF5B4630)),
-                    Triple(ReaderTheme.NIGHT, "Gece", Color(0xFF121212) to Color(0xFFE6E6E6)),
+                    Triple(ReaderTheme.GREEN, "Yeşil", Color(0xFFCCE8CF) to Color(0xFF1E3A22)),
+                    Triple(ReaderTheme.NIGHT, "Gece", Color(0xFF14151D) to Color(0xFFE6E6E6)),
                 ).forEach { (t, label, cols) ->
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(cols.first)
@@ -447,6 +467,10 @@ fun OptionsSheet(
             SheetAction(Icons.Outlined.Timer, "Pomodoro zamanlayıcı") { onPomodoro() }
             if (category == Category.COURSE || c.data.pageTags.isNotEmpty()) SheetAction(Icons.Outlined.Replay, "Bu belgeyi tekrar et", sub = "İşaretli sayfaları art arda göster") { onReview() }
             SheetAction(Icons.Outlined.FileDownload, "Çizimlerle birlikte PDF olarak kaydet") { onExportPdf() }
+            SheetAction(Icons.Outlined.Summarize, "Vurgu özeti PDF'i", sub = "Tüm vurgu ve notlar sayfa numaralarıyla tek PDF'te") { studio("summary") }
+            SheetAction(Icons.Outlined.NoteAdd, "Araya not sayfası ekle", sub = "Bu sayfanın arkasına boş, çizgili ya da kareli sayfa") { studio("insert") }
+            SheetAction(if (AudioNotes.recId != null) Icons.Outlined.StopCircle else Icons.Outlined.Mic, if (AudioNotes.recId != null) "Ders kaydını durdur · ${AudioNotes.fmt(AudioNotes.elapsed)}" else "Ders kaydı başlat", sub = "Kayıt sırasında yazılan notlar kaydın o anına bağlanır") { studio("rec") }
+            SheetAction(Icons.Outlined.DocumentScanner, if (Ocr.has(c.docId)) "OCR'ı yenile" else "Taranmış sayfaları tanı (OCR)", sub = "Metni olmayan sayfalarda da arama ve sesli okuma") { studio("ocr") }
             SheetAction(Icons.AutoMirrored.Outlined.Notes, "Notları ve vurguları dışa aktar") { onExportNotes() }
         }
     }

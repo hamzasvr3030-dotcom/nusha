@@ -93,6 +93,7 @@ fun AppRoot(
     }
 
     BackHandler(enabled = nav.stack.size > 1) { nav.pop() }
+    BackHandler(enabled = nav.stack.size == 1 && nav.current != Screen.Panel) { nav.tab(Screen.Panel) }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val current = nav.current
@@ -122,9 +123,20 @@ fun AppRoot(
                     Screen.Settings -> SettingsScreen(nav)
                     is Screen.Cards -> com.nusha.okuyucu.ui.study.CardsScreen(nav, screen.docIds, screen.title)
                     Screen.Words -> com.nusha.okuyucu.ui.study.WordsScreen(nav)
+                    Screen.Panel -> com.nusha.okuyucu.ui.studio.PanelScreen(nav)
+                    Screen.ReviewHub -> com.nusha.okuyucu.ui.studio.ReviewHubScreen(nav)
+                    Screen.Exams -> com.nusha.okuyucu.ui.studio.ExamsScreen(nav)
+                    Screen.Profile -> com.nusha.okuyucu.ui.studio.ProfileScreen(nav)
+                    is Screen.ExamPlan -> com.nusha.okuyucu.ui.studio.ExamPlanScreen(nav, screen.id)
+                    is Screen.Mock -> com.nusha.okuyucu.ui.studio.MockScreen(nav, screen.items, screen.minutes, screen.title, screen.wrong)
+                    Screen.WrongBook -> com.nusha.okuyucu.ui.studio.WrongBookScreen(nav)
+                    is Screen.Session -> com.nusha.okuyucu.ui.study.SessionScreen(nav, screen.ids, screen.title)
+                    Screen.Recordings -> com.nusha.okuyucu.ui.studio.RecordingsScreen(nav)
                 }
             }
         }
+
+        if (current in com.nusha.okuyucu.ui.studio.TabScreens) com.nusha.okuyucu.ui.studio.TabBar(nav, Modifier.align(Alignment.BottomCenter))
 
         MessageHost(Modifier.align(Alignment.BottomCenter))
 
