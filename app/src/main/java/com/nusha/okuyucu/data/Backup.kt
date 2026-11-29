@@ -123,7 +123,7 @@ class Backup(private val context: Context, private val store: Store) {
         try {
             val src = store.fileFor(docId)
             val data = store.state.value.dataOf(docId)
-            val doc = Document.openDocument(src.absolutePath)
+            val doc = com.nusha.okuyucu.pdf.Fitz.open(src)
             val pdf = doc.asPDF() ?: run { doc.destroy(); return@withContext false }
             fun rgb(c: Long) = floatArrayOf(((c shr 16) and 0xFF) / 255f, ((c shr 8) and 0xFF) / 255f, (c and 0xFF) / 255f)
             val pagesUsed = (data.highlights.map { it.page } + data.ink.map { it.page } + data.notes.map { it.page }).toSet()

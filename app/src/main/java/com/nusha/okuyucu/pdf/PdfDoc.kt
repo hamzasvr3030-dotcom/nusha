@@ -211,7 +211,7 @@ class PdfDoc private constructor(
             val dispatcher = executor.asCoroutineDispatcher()
             try {
             return withContext(dispatcher) {
-                val doc = Document.openDocument(file.absolutePath)
+                val doc = Fitz.open(file)
                 if (doc.needsPassword()) {
                     if (password == null || !doc.authenticatePassword(password)) {
                         doc.destroy(); executor.shutdown()
@@ -327,7 +327,7 @@ class PdfDoc private constructor(
 
         /** Belgenin ilk sayfasını kapak olarak çizer (arka plan iş parçacığında çağrılmalı). */
         fun renderCover(file: File, width: Int): Pair<Bitmap?, Int> {
-            val doc = Document.openDocument(file.absolutePath)
+            val doc = Fitz.open(file)
             try {
                 if (doc.needsPassword()) return null to 0
                 val n = doc.countPages()
@@ -348,7 +348,7 @@ class PdfDoc private constructor(
         }
 
         fun pageCountOf(file: File): Int = runCatching {
-            val d = Document.openDocument(file.absolutePath)
+            val d = Fitz.open(file)
             val n = if (d.needsPassword()) 0 else d.countPages()
             d.destroy(); n
         }.getOrDefault(0)

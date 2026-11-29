@@ -70,12 +70,17 @@ fun AppRoot(
     val holder = rememberSaveableStateHolder()
 
     // Dışarıdan açılan PDF
-    LaunchedEffect(pendingUri.value) {
-        val uri = pendingUri.value ?: return@LaunchedEffect
-        pendingUri.value = null
-        val id = App.importer.prepareExternal(uri)
-        if (id == null) App.toast("Bu dosya açılamadı")
-        else nav.openReader(id, external = true)
+    // Not: anahtar olarak pendingUri kullanılmaz; içeride null'lanınca iş iptal olup belge hiç açılmıyordu.
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { pendingUri.value }.collect { uri ->
+            if (uri == null) return@collect
+            pendingUri.value = null
+            App.toast("Belge açılıyor…")
+            val id = App.importer.prepareExternal(uri)
+            if (id != null && com.nusha.okuyucu.pdf.Fitz.magicOf(App.store.fileFor(id)) != "pdf") App.toast("Nüsha yalnızca PDF açar")
+            else if (id == null) App.toast("Bu dosya açılamadı")
+            else nav.openReader(id, external = true)
+        }
     }
     // Ana ekran widget'ından devam
     LaunchedEffect(pendingDoc.value) {

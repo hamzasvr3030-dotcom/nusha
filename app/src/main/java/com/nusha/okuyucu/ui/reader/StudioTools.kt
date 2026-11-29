@@ -92,7 +92,7 @@ object PageInsert {
         val file = store.fileFor(docId)
         val tmp = File(file.parentFile, "$docId.ins.pdf")
         runCatching {
-            val src = Document.openDocument(file.absolutePath)
+            val src = com.nusha.okuyucu.pdf.Fitz.open(file)
             val pdf = src.asPDF() ?: run { src.destroy(); return@withContext false }
             val dst = PDFDocument()
             val n = pdf.countPages()

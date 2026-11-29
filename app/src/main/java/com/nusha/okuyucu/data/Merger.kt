@@ -16,7 +16,7 @@ class Merger(private val store: Store, private val importer: Importer) {
             val dst = PDFDocument()
             var offset = 0
             for (id in docIds) {
-                val src = Document.openDocument(store.fileFor(id).absolutePath)
+                val src = com.nusha.okuyucu.pdf.Fitz.open(store.fileFor(id))
                 val pdf = src.asPDF()
                 if (pdf == null) { src.destroy(); continue }
                 val n = pdf.countPages()

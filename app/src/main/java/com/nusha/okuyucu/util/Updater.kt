@@ -36,6 +36,13 @@ object Updater {
 
     suspend fun check(): Rel? = withContext(Dispatchers.IO) {
         lastError = null
+        // Kasa kuruluysa GitHub'a gitme: Kasa zaten denetliyor ve güncelleme bildirimi atıyor.
+        kasa.sdk.KasaSdk.appContext()?.let { kasa.sdk.KasaSdk.latest(it) }?.let { k ->
+            if (!k.known) { lastError = "Kasa henüz denetlemedi — Kasa'yı açınca güncellemeler görünür"; return@withContext null }
+            if (k.version.isBlank()) return@withContext null
+            if (k.url.isBlank()) { lastError = "Bu sürüm Kasa'dan kurulur"; return@withContext null }
+            return@withContext Rel(k.version, k.notes, k.url, k.size)
+        }
         try {
             val c = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
             c.setRequestProperty("Accept", "application/vnd.github+json"); c.setRequestProperty("User-Agent", "Nusha-Android")
@@ -76,6 +83,19 @@ object Updater {
             f.parentFile?.listFiles()?.filter { it.name != f.name }?.forEach { it.delete() }
             f
         } catch (e: Exception) { lastError = "İndirme kesildi (${e.javaClass.simpleName})"; part.delete(); null }
+    }
+
+    /** Yeni sürüm bildirimi (bilgi Kasa'dan gelir; GitHub istek sınırı harcanmaz). */
+    fun notifyUpdate(ctx: Context, r: Rel) {
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(android.app.NotificationChannel("guncelleme", "Güncellemeler", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val open = ctx.packageManager.getLaunchIntentForPackage("com.kasa.merkez") ?: ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return
+        val pi = PendingIntent.getActivity(ctx, 41, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        val n = android.app.Notification.Builder(ctx, "guncelleme").setSmallIcon(com.nusha.okuyucu.R.drawable.ic_launcher_monochrome)
+            .setContentTitle("Nüsha ${r.version} hazır").setContentText(r.notes.lineSequence().firstOrNull { it.isNotBlank() && !it.startsWith("#") }?.removePrefix("- ") ?: "Dokun ve güncelle")
+            .setContentIntent(pi).setAutoCancel(true).build()
+        runCatching { nm.notify(4101, n) }
     }
 
     fun canInstall(ctx: Context) = ctx.packageManager.canRequestPackageInstalls()

@@ -43,6 +43,11 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         locked.value = App.settings.value.appLock
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            !getSharedPreferences("upd", MODE_PRIVATE).getBoolean("askedNotif", false)) {
+            getSharedPreferences("upd", MODE_PRIVATE).edit().putBoolean("askedNotif", true).apply()
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 77)
+        }
         handleIntent(intent, initial = true)
         setContent {
             val settings by App.settings.flow.collectAsState()
@@ -84,7 +89,10 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             val r = Updater.check() ?: return@launch
             p.edit().putLong("last", now).apply()
-            if (Updater.newer(r.version, Updater.current(this@MainActivity)) && p.getString("skip", null) != r.version) update.value = r
+            if (Updater.newer(r.version, Updater.current(this@MainActivity)) && p.getString("skip", null) != r.version) {
+                update.value = r
+                if (p.getString("notified", null) != r.version) { Updater.notifyUpdate(this@MainActivity, r); p.edit().putString("notified", r.version).apply() }
+            }
         }
     }
 

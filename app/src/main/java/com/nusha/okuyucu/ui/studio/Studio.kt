@@ -121,7 +121,8 @@ fun PanelScreen(nav: Nav) {
             Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(now.dayOfWeek.getDisplayName(TextStyle.FULL, TR).uppercase(TR), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        val who = kasa.sdk.rememberUserName()
+                        Text((now.dayOfWeek.getDisplayName(TextStyle.FULL, TR) + (who?.let { " · Merhaba, $it" } ?: "")).uppercase(TR), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         Text("Ders paneli", style = MaterialTheme.typography.displaySmall)
                     }
                     IconBubble(Icons.Outlined.Timer, "Pomodoro") { nav.push(Screen.Settings) }

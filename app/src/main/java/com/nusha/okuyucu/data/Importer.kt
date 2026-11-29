@@ -27,7 +27,7 @@ class Importer(private val context: Context, private val store: Store) {
             }
         }
         if (name == null) name = uri.lastPathSegment?.substringAfterLast('/')
-        return (name ?: "Belge").removeSuffix(".pdf").removeSuffix(".PDF").trim().ifEmpty { "Belge" }
+        return (name ?: "Belge").replace(Regex("\\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|epub|fb2|mobi|txt|md|csv|rtf|html?|xps|hwpx)$", RegexOption.IGNORE_CASE), "").trim().ifEmpty { "Belge" }
     }
 
     /** Akışı dosyaya kopyalarken SHA-1 parmak izini hesaplar. */
