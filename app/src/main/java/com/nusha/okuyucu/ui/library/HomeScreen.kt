@@ -163,6 +163,7 @@ fun HomeScreen(nav: Nav) {
                 items(res, key = { "s" + it.id }) { d ->
                     DocRow(lib, d, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), onLong = { actionsFor = d }) { openDoc(nav, d) }
                 }
+                item { ContentSearch(query, docs.map { it.id to it.title }) { id, page -> nav.openReader(id, page) } }
                 return@LazyColumn
             }
 
@@ -592,5 +593,49 @@ private fun FabItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label
             Modifier.size(48.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) }
+    }
+}
+
+
+/** Kitaplıktaki tüm belgelerin içinde arama (sonuçlar sayfa ve kesitle). */
+@Composable
+private fun ContentSearch(query: String, docs: List<Pair<String, String>>, open: (String, Int) -> Unit) {
+    var hits by remember { mutableStateOf<List<com.nusha.okuyucu.data.FullText.Hit>?>(null) }
+    var prog by remember { mutableStateOf(0 to 0) }
+    LaunchedEffect(query) {
+        hits = null
+        if (query.trim().length < 2) return@LaunchedEffect
+        kotlinx.coroutines.delay(450)
+        hits = com.nusha.okuyucu.data.FullText.search(docs, query) { a, b -> prog = a to b }
+    }
+    val muted = LocalExtra.current.muted
+    Column(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp)) {
+        if (query.trim().length < 2) return@Column
+        Text("Belgelerin içinde", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(8.dp))
+        val h = hits
+        when {
+            h == null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(if (prog.second > 0 && prog.first < prog.second) "Aranıyor… ${prog.first}/${prog.second} belge (ilk aramada metinler hazırlanır)" else "Aranıyor…", color = muted, style = MaterialTheme.typography.bodySmall)
+            }
+            h.isEmpty() -> Text("“$query” hiçbir belgenin içinde geçmiyor. (Taranmış PDF'lerde önce metin tanıma gerekir.)", color = muted, style = MaterialTheme.typography.bodySmall)
+            else -> {
+                Text("${h.sumOf { it.count }} eşleşme · ${h.map { it.docId }.distinct().size} belge", color = muted, style = MaterialTheme.typography.bodySmall)
+                h.groupBy { it.docId }.forEach { (_, list) ->
+                    Spacer(Modifier.height(12.dp))
+                    Text(list.first().title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    list.take(20).forEach { x ->
+                        Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(LocalExtra.current.subtle)
+                            .clickable { open(x.docId, x.page) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("Sayfa ${x.page + 1}" + if (x.count > 1) " · ${x.count} kez" else "", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(x.snippet, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                        }
+                    }
+                    if (list.size > 20) Text("+ ${list.size - 20} sayfa daha", color = muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
     }
 }
