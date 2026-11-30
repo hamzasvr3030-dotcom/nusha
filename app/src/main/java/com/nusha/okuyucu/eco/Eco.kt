@@ -83,6 +83,13 @@ class EcoProvider : ContentProvider() {
         val s = App.store.state.value
         return when (method) {
             "plan" -> Bundle().apply { putString("json", Eco.planJson(s).toString()) }
+            "exams" -> Bundle().apply {
+                val arr = org.json.JSONArray()
+                s.exams.filter { it.day >= Study.today() }.sortedBy { it.day }.forEach { e ->
+                    arr.put(org.json.JSONObject().put("name", "${Study.folderName(s, e.folderId)} ${e.kind}".trim()).put("day", e.day).put("title", e.title))
+                }
+                putString("json", arr.toString())
+            }
             "today" -> Bundle().apply {
                 val due = Study.dueCards(s).size
                 putInt("due", due); putInt("wrongs", Study.dueWrongs(s).size)
