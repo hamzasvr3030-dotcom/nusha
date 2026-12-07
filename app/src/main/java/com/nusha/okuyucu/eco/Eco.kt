@@ -90,6 +90,11 @@ class EcoProvider : ContentProvider() {
                 }
                 putString("json", arr.toString())
             }
+            // [{start, minutes, course, title}]: Açık Defter çalışma bloğunu "yapıldı" saymak için
+            "focusLog" -> Bundle().apply {
+                val (a, b) = arg?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.let { (it.getOrNull(0) ?: 0L) to (it.getOrNull(1) ?: Long.MAX_VALUE) } ?: (0L to Long.MAX_VALUE)
+                putString("json", ReadLog.json(ctx, a, b))
+            }
             "today" -> Bundle().apply {
                 val due = Study.dueCards(s).size
                 putInt("due", due); putInt("wrongs", Study.dueWrongs(s).size)
@@ -143,4 +148,31 @@ class WordsProvider : ContentProvider() {
     }
     override fun getType(uri: Uri) = "vnd.android.cursor.dir/vnd.nusha.word"
     override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
+}
+
+
+/** Okuma oturumları (başlangıç, süre, ders klasörü): ara verilmeden okunan süreler tek oturumda birleşir. */
+object ReadLog {
+    private const val PREF = "eco_readlog"
+    @Synchronized fun add(ctx: android.content.Context, docId: String, course: String, title: String, seconds: Long) {
+        val sp = ctx.getSharedPreferences(PREF, android.content.Context.MODE_PRIVATE)
+        val arr = runCatching { org.json.JSONArray(sp.getString("log", "[]")) }.getOrDefault(org.json.JSONArray())
+        val now = System.currentTimeMillis()
+        val last = if (arr.length() > 0) arr.getJSONObject(arr.length() - 1) else null
+        if (last != null && last.optString("doc") == docId && now - last.optLong("end") < 5 * 60_000L) {
+            last.put("end", now).put("secs", last.optLong("secs") + seconds)
+        } else {
+            arr.put(org.json.JSONObject().put("doc", docId).put("course", course).put("title", title).put("start", now - seconds * 1000).put("end", now).put("secs", seconds))
+        }
+        val keep = org.json.JSONArray(); val from = (arr.length() - 600).coerceAtLeast(0)
+        for (i in from until arr.length()) keep.put(arr.get(i))
+        sp.edit().putString("log", keep.toString()).apply()
+    }
+    fun json(ctx: android.content.Context, a: Long, b: Long): String {
+        val arr = runCatching { org.json.JSONArray(ctx.getSharedPreferences(PREF, android.content.Context.MODE_PRIVATE).getString("log", "[]")) }.getOrDefault(org.json.JSONArray())
+        val out = org.json.JSONArray()
+        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); val st = o.optLong("start")
+            if (st in a..b && o.optLong("secs") >= 60) out.put(org.json.JSONObject().put("start", st).put("minutes", o.optLong("secs") / 60).put("course", o.optString("course")).put("title", o.optString("title"))) }
+        return out.toString()
+    }
 }

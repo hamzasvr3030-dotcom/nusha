@@ -18,8 +18,8 @@ android {
         applicationId = "com.nusha.okuyucu"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "2.1.1"
+        versionCode = 8
+        versionName = "2.2.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 

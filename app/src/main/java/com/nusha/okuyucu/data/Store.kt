@@ -144,6 +144,10 @@ class Store(private val context: Context) {
     /** Okuma süresini ve okunan sayfaları günlük istatistiğe ekler. */
     fun addReading(docId: String, seconds: Long, pages: Int) {
         if (seconds <= 0 && pages <= 0) return
+        if (seconds > 0) runCatching {
+            val st = state.value; val d = st.docs[docId]
+            com.nusha.okuyucu.eco.ReadLog.add(context, docId, d?.folderId?.let { f -> st.folders.firstOrNull { it.id == f }?.name } ?: "", d?.title ?: "", seconds)
+        }
         val day = today()
         update { s ->
             val cur = s.days[day] ?: DayStat()
