@@ -35,6 +35,8 @@ class MainActivity : FragmentActivity() {
     private var stoppedAt = 0L
     private var firstStart = true
 
+    override fun onResume() { super.onResume(); kopru.sync.Kopru.poke(this, 1500) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)

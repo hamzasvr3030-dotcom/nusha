@@ -196,6 +196,13 @@ fun SettingsScreen(nav: Nav) {
             }
         }
         item {
+            Column(Modifier.padding(horizontal = 20.dp).padding(top = 22.dp)) {
+                SectionTitle("Köprü · Claude")
+                Spacer(Modifier.height(10.dp))
+                kopru.sync.KopruCard("Yalnızca gönderilir (Claude okur, değiştirmez): kütüphanedeki belgelerin notları ve vurgulanan metinler (belge adı, ders klasörü, sayfa) ile okuma oturumları (gün, belge, dakika). PDF dosyaları, çizimler, ses kayıtları ve kartlar telefonda kalır.")
+            }
+        }
+        item {
             Group("Yedekleme") {
                 Action(Icons.Outlined.Backup, "Yedek al", "Notlar, işaretler, çizimler ve kalınan sayfalar") { backupDialog = true }
                 Divider()
