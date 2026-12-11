@@ -50,7 +50,7 @@ class KopruNushaNotes(private val ctx: Context) : Table {
             d.highlights.forEach { row("h", it.id, it.page, it.text, "", it.createdAt) }
         }
         // silinen notların imzalarını temizle
-        sigPrefs(ctx).let { sp -> val e = sp.edit(); sp.all.keys.filter { it !in seen }.forEach { e.remove(it) }; e.apply() }
+        sigPrefs(ctx).let { sp -> val e = sp.edit(); sp.all.keys.filter { (it.startsWith("n:") || it.startsWith("h:")) && it !in seen }.forEach { e.remove(it) }; e.apply() }
         return out
     }
 
@@ -70,6 +70,48 @@ class KopruNushaReading(private val ctx: Context) : Table {
             JSONObject().put("id", "r:$start").put("created", start).put("updated", maxOf(end, start, 1L))
                 .put("day", Instant.ofEpochMilli(start).atZone(zone).toLocalDate().toString())
                 .put("doc", o.optString("title")).put("folder", o.optString("course")).put("start", start).put("minutes", o.optLong("secs") / 60).put("source", "nusha")
+        }
+    }
+
+    override suspend fun apply(rows: List<JSONObject>) {}
+}
+
+/**
+ * Formül kartları → Köprü (yalnızca gönderim): soru = ön yüz, cevap = PDF'te kesilen alanın metni
+ * (MuPDF ile bir kez çıkarılır ve önbelleğe alınır), belge, ders klasörü, sayfa, sonraki tekrar günü.
+ */
+class KopruNushaCards(private val ctx: Context) : Table {
+    override val path = "nusha/cards"
+    override val pushOnly = true
+
+    private val ans = ctx.getSharedPreferences("kopru_nusha_ans", Context.MODE_PRIVATE)
+
+    private suspend fun answer(c: com.nusha.okuyucu.data.FlashCard): String {
+        ans.getString(c.id, null)?.let { return it }
+        val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val f = App.store.fileFor(c.docId)
+                if (!f.exists() || c.rect.size < 4) return@runCatching ""
+                val pdf = com.nusha.okuyucu.pdf.PdfDoc.open(f, java.io.File(App.store.metaDir, "${c.docId}.meta"))
+                try { pdf.selection(c.page, c.rect[0], c.rect[1], c.rect[2], c.rect[3])?.text.orEmpty() } finally { pdf.close() }
+            }.getOrDefault("")
+        }.replace(Regex("\\s+"), " ").trim().take(20_000)
+        ans.edit().putString(c.id, text).apply()
+        return text
+    }
+
+    override suspend fun local(): List<JSONObject> {
+        val s = App.store.state.value
+        val folders = s.folders.associate { it.id to it.name }
+        val zone = ZoneId.systemDefault()
+        return s.cards.map { c ->
+            val doc = s.docs[c.docId]
+            val due = if (c.due > 0) Instant.ofEpochMilli(c.due).atZone(zone).toLocalDate().toString() else null
+            val a = answer(c)
+            val up = stamp(ctx, "k:${c.id}".take(80), (c.title + a + due + c.state).hashCode(), c.createdAt)
+            JSONObject().put("id", "k:${c.id}".take(80)).put("created", maxOf(c.createdAt, 1L)).put("updated", up)
+                .put("doc", doc?.title.orEmpty()).put("folder", doc?.folderId?.let(folders::get).orEmpty()).put("page", c.page + 1)
+                .put("question", c.title.take(1000)).put("answer", a).put("due", due ?: JSONObject.NULL).put("state", c.state).put("source", "nusha")
         }
     }
 

@@ -25,7 +25,7 @@ class NushaApp : Application() {
             workMin = App.settings.value.pomodoroWork
             breakMin = App.settings.value.pomodoroBreak
         }
-        kopru.sync.Kopru.init(this) { listOf(com.nusha.okuyucu.eco.KopruNushaNotes(this), com.nusha.okuyucu.eco.KopruNushaReading(this)) }
+        kopru.sync.Kopru.init(this) { listOf(com.nusha.okuyucu.eco.KopruNushaNotes(this), com.nusha.okuyucu.eco.KopruNushaReading(this), com.nusha.okuyucu.eco.KopruNushaCards(this)) }
         App.store.onSaved = { WidgetUpdater.refreshIfChanged(this); com.nusha.okuyucu.widget.ReviewWidget.refresh(this); kopru.sync.Kopru.poke(this, 8000) }
         // Kasa SDK: çökme raporu, açılış testi, şifreli veri yedeği (notlar, çizimler, kartlar)
         kasa.sdk.KasaSdk.init(this,
