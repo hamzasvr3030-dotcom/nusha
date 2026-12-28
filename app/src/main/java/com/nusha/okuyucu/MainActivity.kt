@@ -41,8 +41,8 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         locked.value = App.settings.value.appLock
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
@@ -53,17 +53,12 @@ class MainActivity : FragmentActivity() {
         handleIntent(intent, initial = true)
         setContent {
             val settings by App.settings.flow.collectAsState()
-            val dark = when (settings.appTheme) {
-                AppTheme.SYSTEM -> isSystemInDarkTheme()
-                AppTheme.LIGHT -> false
-                AppTheme.DARK -> true
-            }
+            val koyuUst = !(nav.current is com.nusha.okuyucu.ui.Screen.Reader)
             androidx.compose.runtime.SideEffect {
                 val c = WindowCompat.getInsetsController(window, window.decorView)
-                c.isAppearanceLightStatusBars = !dark
-                c.isAppearanceLightNavigationBars = !dark
+                if (koyuUst) { c.isAppearanceLightStatusBars = false; c.isAppearanceLightNavigationBars = false }
             }
-            NushaTheme(settings.appTheme, settings.dynamicColor) {
+            NushaTheme {
                 AppRoot(
                     nav = nav,
                     locked = locked.value,

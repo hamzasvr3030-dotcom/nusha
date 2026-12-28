@@ -123,7 +123,23 @@ class Store(private val context: Context) {
         )
     }
 
+    private val copDir: File get() = File(context.filesDir, "cop").apply { mkdirs() }
+    /** Belgeyi 30 günlüğüne çöp kutusuna taşır. */
     fun removeFromLibrary(id: String, deleteHistory: Boolean) {
+        val f = File(docsDir, "$id.pdf")
+        if (f.exists() && f.renameTo(File(copDir, "$id.pdf"))) { Ek.copeAt(id, deleteHistory); update { s -> s.docs[id]?.let { s.copy(docs = s.docs + (id to it.copy(inLibrary = false))) } ?: s } }
+        else kaliciSil(id, deleteHistory)
+    }
+    fun coptenAl(id: String) { val f = File(copDir, "$id.pdf"); if (f.exists()) f.renameTo(File(docsDir, "$id.pdf")); Ek.coptenCikar(id); update { s -> s.docs[id]?.let { s.copy(docs = s.docs + (id to it.copy(inLibrary = true))) } ?: s } }
+    fun coptenSil(ids: Set<String>) { copuBosalt(Long.MAX_VALUE, ids); Ek.parcaCikar(ids) }
+    private fun parca(ad: String, s: LibraryState) = Parca(newId(), ad, System.currentTimeMillis(), toJson(s).toString())
+    fun kartSil(ids: Set<String>) { val l = state.value.cards.filter { it.id in ids }; Ek.parcaAt(l.map { parca("Kart: ${it.title}", LibraryState(tags = emptyList(), cards = listOf(it))) }); update { s -> s.copy(cards = s.cards.filter { it.id !in ids }) } }
+    fun kelimeSil(k: Set<String>) { val l = state.value.words.filter { it.word in k }; Ek.parcaAt(l.map { parca("Kelime: ${it.word}", LibraryState(tags = emptyList(), words = listOf(it))) }); update { s -> s.copy(words = s.words.filter { it.word !in k }) } }
+    fun yanlisSil(ids: Set<String>) { val l = state.value.wrongs.filter { it.id in ids }; Ek.parcaAt(l.map { parca("Yanlış: ${it.label}", LibraryState(tags = emptyList(), wrongs = listOf(it))) }); update { s -> s.copy(wrongs = s.wrongs.filter { it.id !in ids }) } }
+    fun parcaGeri(id: String) { val p = Ek.parca.firstOrNull { it.id == id } ?: return; val x = runCatching { fromJson(JSONObject(p.json)) }.getOrNull() ?: return; update { s -> s.copy(cards = (s.cards + x.cards).distinctBy { it.id }, words = (s.words + x.words).distinctBy { it.word }, wrongs = (s.wrongs + x.wrongs).distinctBy { it.id }) }; Ek.parcaCikar(setOf(id)) }
+    fun copuBosalt(eski: Long = System.currentTimeMillis() - 30L * 86_400_000, ids: Set<String>? = null) = Ek.cop.filter { it.value.first < eski && (ids == null || it.key in ids) }.forEach { (id, v) -> File(copDir, "$id.pdf").delete(); Ek.coptenCikar(id); if (state.value.docs[id]?.inLibrary != true) kaliciSil(id, v.second) }
+
+    private fun kaliciSil(id: String, deleteHistory: Boolean) {
         File(docsDir, "$id.pdf").delete()
         coverFile(id).delete()
         update { s ->
@@ -209,7 +225,7 @@ class Store(private val context: Context) {
                 s.cards.forEach { c ->
                     put(JSONObject().put("id", c.id).put("docId", c.docId).put("page", c.page).put("rect", floatsToJson(c.rect))
                         .put("title", c.title).put("createdAt", c.createdAt).put("known", c.known).put("unknown", c.unknown)
-                        .put("st", c.state).put("due", c.due).put("S", c.stability.toDouble()).put("D", c.difficulty.toDouble()).put("reps", c.reps).put("lapses", c.lapses).put("last", c.lastReview))
+                        .put("st", c.state).put("due", c.due).put("S", c.stability.toDouble()).put("D", c.difficulty.toDouble()).put("reps", c.reps).put("lapses", c.lapses).put("last", c.lastReview).put("b", c.back))
                 }
             })
             put("words", JSONArray().apply {
@@ -306,7 +322,7 @@ class Store(private val context: Context) {
             val cards = o.optJSONArray("cards").objs().map { c ->
                 FlashCard(c.getString("id"), c.getString("docId"), c.getInt("page"), jsonToFloats(c.getJSONArray("rect")),
                     c.optString("title"), c.optLong("createdAt"), c.optInt("known"), c.optInt("unknown"),
-                    c.optInt("st"), c.optLong("due"), c.optDouble("S", 0.0).toFloat(), c.optDouble("D", 0.0).toFloat(), c.optInt("reps"), c.optInt("lapses"), c.optLong("last"))
+                    c.optInt("st"), c.optLong("due"), c.optDouble("S", 0.0).toFloat(), c.optDouble("D", 0.0).toFloat(), c.optInt("reps"), c.optInt("lapses"), c.optLong("last"), c.optString("b"))
             }.map(Fsrs::migrate)
             val words = o.optJSONArray("words").objs().map { w ->
                 SavedWord(w.getString("word"), w.optString("meaning"), w.optStringOrNull("docId"), w.optLong("createdAt"))

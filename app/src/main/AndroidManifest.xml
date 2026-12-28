@@ -26,6 +26,9 @@
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
     <application
         android:name=".NushaApp"
         android:allowBackup="false"
@@ -86,6 +89,14 @@
 
         <receiver android:name=".util.InstallReceiver" android:exported="false" />
 
+        <receiver android:name=".widget.BugunWidget" android:exported="false" android:label="Nüsha · Bugün okudun">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_bugun_info" />
+        </receiver>
+        <receiver android:name=".widget.KartWidget" android:exported="false" android:label="Nüsha · Günün kartı">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_kart_info" />
+        </receiver>
         <receiver android:name=".widget.ReviewWidget" android:exported="false" android:label="Nüsha · Bugünkü tekrar">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_review_info" />

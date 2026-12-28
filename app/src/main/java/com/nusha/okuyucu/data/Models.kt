@@ -99,6 +99,8 @@ data class FlashCard(
     val reps: Int = 0,
     val lapses: Int = 0,
     val lastReview: Long = 0,
+    /** Yazılı arka yüz; boşsa cevap PDF'ten kesilen alandır */
+    val back: String = "",
 )
 
 data class SavedWord(val word: String, val meaning: String, val docId: String?, val createdAt: Long)
@@ -166,10 +168,7 @@ val DefaultTags = listOf(
     Tag("onemli", "Önemli", 0xFFE3B65BL, true),
 )
 
-val FolderColors = listOf(
-    0xFF4F46E5L, 0xFF0EA5E9L, 0xFF10B981L, 0xFFE0567AL,
-    0xFFF59E0BL, 0xFF8B5CF6L, 0xFF14B8A6L, 0xFFF97316L,
-)
+val FolderColors = listOf(0xFFFFD84A, 0xFFFFB59C, 0xFFE4EAFB, 0xFF9DD3C4, 0xFFF2B7A0, 0xFFC9D4F5, 0xFFFFE680, 0xFFB9E3F5)
 
 val TagPalette = listOf(
     0xFFE07A6FL, 0xFF6F9BD8L, 0xFFE3B65BL, 0xFF7FBF8EL,

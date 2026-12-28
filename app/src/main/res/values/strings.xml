@@ -3,4 +3,6 @@
     <string name="app_name">Nüsha</string>
     <string name="widget_desc">Kaldığın yerden devam et</string>
     <string name="widget_review_desc">Bugün kaç kart tekrar edeceğini gösterir; tek dokunuşla başla.</string>
+    <string name="widget_bugun_desc">Son yedi günün okuma süresi.</string>
+    <string name="widget_kart_desc">Her gün bir kart. Dokununca cevabı gösterir.</string>
 </resources>

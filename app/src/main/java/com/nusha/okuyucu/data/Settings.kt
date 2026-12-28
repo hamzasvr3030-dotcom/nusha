@@ -39,6 +39,10 @@ data class AppSettings(
     val ttsLine: Boolean = true,
     val ttsVoice: String = "",
     val ecoTheme: Boolean = true,
+    // 3.0
+    val reduceMotion: Boolean = false,
+    val akilliTekrar: Boolean = true,
+    val yapay: Boolean = true,
 ) {
     fun themeFor(c: Category) = if (c == Category.BOOK) themeBook else themeCourse
     fun modeFor(c: Category) = if (c == Category.BOOK) modeBook else modeCourse
@@ -91,6 +95,7 @@ class SettingsRepo(context: Context) {
             ttsLine = prefs.getBoolean("ttsLine", d.ttsLine),
             ttsVoice = prefs.getString("ttsVoice", d.ttsVoice) ?: "",
             ecoTheme = prefs.getBoolean("ecoTheme", d.ecoTheme),
+            reduceMotion = prefs.getBoolean("reduceMotion", false), akilliTekrar = prefs.getBoolean("akilliTekrar", true), yapay = prefs.getBoolean("yapay", true),
         )
     }
 
@@ -124,7 +129,7 @@ class SettingsRepo(context: Context) {
             .putInt("dailyNew", s.dailyNew)
             .putBoolean("ttsLine", s.ttsLine)
             .putString("ttsVoice", s.ttsVoice)
-            .putBoolean("ecoTheme", s.ecoTheme)
+            .putBoolean("ecoTheme", s.ecoTheme).putBoolean("reduceMotion", s.reduceMotion).putBoolean("akilliTekrar", s.akilliTekrar).putBoolean("yapay", s.yapay)
             .apply()
     }
 }

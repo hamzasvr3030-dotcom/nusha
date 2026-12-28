@@ -15,6 +15,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -120,32 +122,40 @@ fun AppRoot(
         ) { (screen, d) ->
             holder.SaveableStateProvider(screen.toString() + "#" + d) {
                 when (screen) {
-                    Screen.Home -> HomeScreen(nav)
+                    Screen.Home -> com.nusha.okuyucu.ui.yeni.KitapEkrani(nav)
+                    Screen.Tumu -> HomeScreen(nav)
+                    is Screen.Sor -> com.nusha.okuyucu.ui.yeni.SorEkrani(nav, screen.docId)
+                    Screen.Formul -> com.nusha.okuyucu.ui.yeni.FormulEkrani(nav)
+                    Screen.Tahta -> com.nusha.okuyucu.ui.yeni.TahtaEkrani(nav)
+                    Screen.Cop -> com.nusha.okuyucu.ui.yeni.CopEkrani(nav)
+                    Screen.AyarDetay -> SettingsScreen(nav)
+                    is Screen.Deneme -> com.nusha.okuyucu.ui.yeni.DenemeEkrani(nav, screen.testId)
                     is Screen.Folder -> FolderScreen(nav, screen.id)
                     is Screen.Reader -> ReaderScreen(nav, screen.docId, screen.page)
                     is Screen.Review -> ReviewScreen(nav, screen.docIds, screen.title, screen.tags)
                     Screen.Stats -> StatsScreen(nav)
-                    Screen.Settings -> SettingsScreen(nav)
-                    is Screen.Cards -> com.nusha.okuyucu.ui.study.CardsScreen(nav, screen.docIds, screen.title)
-                    Screen.Words -> com.nusha.okuyucu.ui.study.WordsScreen(nav)
-                    Screen.Panel -> com.nusha.okuyucu.ui.studio.PanelScreen(nav)
-                    Screen.ReviewHub -> com.nusha.okuyucu.ui.studio.ReviewHubScreen(nav)
-                    Screen.Exams -> com.nusha.okuyucu.ui.studio.ExamsScreen(nav)
+                    Screen.Settings -> com.nusha.okuyucu.ui.yeni.AyarEkrani(nav)
+                    is Screen.Cards -> com.nusha.okuyucu.ui.yeni.KartlarEkrani(nav, screen.docIds, screen.title)
+                    Screen.Words -> com.nusha.okuyucu.ui.yeni.KelimeEkrani(nav)
+                    Screen.Panel -> com.nusha.okuyucu.ui.yeni.MasaEkrani(nav)
+                    Screen.ReviewHub -> com.nusha.okuyucu.ui.yeni.TekrarEkrani(nav)
+                    Screen.Exams -> com.nusha.okuyucu.ui.yeni.SinavEkrani(nav)
                     Screen.Profile -> com.nusha.okuyucu.ui.studio.ProfileScreen(nav)
                     is Screen.ExamPlan -> com.nusha.okuyucu.ui.studio.ExamPlanScreen(nav, screen.id)
                     is Screen.Mock -> com.nusha.okuyucu.ui.studio.MockScreen(nav, screen.items, screen.minutes, screen.title, screen.wrong)
-                    Screen.WrongBook -> com.nusha.okuyucu.ui.studio.WrongBookScreen(nav)
-                    is Screen.Session -> com.nusha.okuyucu.ui.study.SessionScreen(nav, screen.ids, screen.title)
+                    Screen.WrongBook -> com.nusha.okuyucu.ui.yeni.YanlisEkrani(nav)
+                    is Screen.Session -> com.nusha.okuyucu.ui.yeni.OturumEkrani(nav, screen.ids, screen.title)
                     Screen.Recordings -> com.nusha.okuyucu.ui.studio.RecordingsScreen(nav)
                 }
             }
         }
 
-        if (current in com.nusha.okuyucu.ui.studio.TabScreens) com.nusha.okuyucu.ui.studio.TabBar(nav, Modifier.align(Alignment.BottomCenter))
+        if (depth == 1 && current in com.nusha.okuyucu.ui.yeni.Sekmeler && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) com.nusha.okuyucu.ui.yeni.AltCubuk(nav, Modifier.align(Alignment.BottomCenter))
 
         MessageHost(Modifier.align(Alignment.BottomCenter))
 
         if (locked) LockScreen(onUnlock)
+        if (!com.nusha.okuyucu.ui.yeni.Acildi.bitti && current !is Screen.Reader) com.nusha.okuyucu.ui.yeni.AcilisEkrani()
     }
 }
 

@@ -29,6 +29,7 @@ class Backup(private val context: Context, private val store: Store) {
                     zip.putNextEntry(ZipEntry("library.json"))
                     zip.write(store.exportJson().toByteArray())
                     zip.closeEntry()
+                    zip.putNextEntry(ZipEntry("ek.json")); zip.write(Ek.json().toString().toByteArray()); zip.closeEntry()
                     store.state.value.libraryDocs().forEach { d ->
                         store.coverFile(d.id).takeIf { it.exists() }?.let { f ->
                             zip.putNextEntry(ZipEntry("covers/${d.id}.png")); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
@@ -48,7 +49,7 @@ class Backup(private val context: Context, private val store: Store) {
     /** Yedeği mevcut kitaplıkla birleştirir. Geri yüklenen belge sayısını döndürür, hata varsa -1. */
     suspend fun restore(uri: Uri): Int = withContext(Dispatchers.IO) {
         runCatching {
-            var json: String? = null
+            var json: String? = null; var ek: String? = null
             context.contentResolver.openInputStream(uri)?.use { ins ->
                 ZipInputStream(ins.buffered()).use { zip ->
                     while (true) {
@@ -56,6 +57,7 @@ class Backup(private val context: Context, private val store: Store) {
                         val name = e.name
                         when {
                             name == "library.json" -> json = zip.readBytes().toString(Charsets.UTF_8)
+                            name == "ek.json" -> ek = zip.readBytes().toString(Charsets.UTF_8)
                             name.startsWith("docs/") && name.endsWith(".pdf") && !name.contains("..") ->
                                 File(store.docsDir, name.removePrefix("docs/")).outputStream().use { zip.copyTo(it) }
                             name.startsWith("covers/") && name.endsWith(".png") && !name.contains("..") ->
@@ -66,6 +68,7 @@ class Backup(private val context: Context, private val store: Store) {
                 }
             }
             val b = Store.fromJson(JSONObject(json ?: return@runCatching -1))
+            ek?.let { e -> runCatching { Ek.birlestir(JSONObject(e)) } }
             val c = store.state.value
             val merged = LibraryState(
                 folders = (c.folders + b.folders).distinctBy { it.id },

@@ -47,6 +47,8 @@ object FullText {
         return out
     }
 
+    fun sayfalar(id: String): List<String> = pages(id)
+
     /** İndekslenmemiş belge sayısı (ilk aramanın ne kadar süreceğini göstermek için). */
     fun pending(ids: List<String>) = ids.count { id -> mem[id] == null && !file(id).exists() }
 
@@ -57,7 +59,7 @@ object FullText {
             docs.forEachIndexed { n, (id, title) ->
                 onProgress(n, docs.size)
                 pages(id).forEachIndexed { pi, raw ->
-                    val t = norm(raw)
+                    val t = norm(raw.ifBlank { com.nusha.okuyucu.ui.reader.Ocr.pageText(id, pi) })
                     var at = t.indexOf(q); if (at < 0) return@forEachIndexed
                     var c = 0; var k = at; while (k >= 0) { c++; k = t.indexOf(q, k + q.length) }
                     val a = (at - 60).coerceAtLeast(0); val b = (at + q.length + 80).coerceAtMost(t.length)

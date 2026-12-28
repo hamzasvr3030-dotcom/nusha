@@ -22,6 +22,14 @@ sealed interface Screen {
     data object WrongBook : Screen
     data class Session(val ids: List<String>, val title: String) : Screen
     data object Recordings : Screen
+    // 3.0
+    data object Tumu : Screen
+    data class Sor(val docId: String? = null) : Screen
+    data object Formul : Screen
+    data object Tahta : Screen
+    data object Cop : Screen
+    data object AyarDetay : Screen
+    data class Deneme(val testId: String) : Screen
 }
 
 class Nav {

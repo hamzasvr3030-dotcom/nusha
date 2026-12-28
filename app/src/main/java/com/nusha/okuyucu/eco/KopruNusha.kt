@@ -86,7 +86,8 @@ class KopruNushaCards(private val ctx: Context) : Table {
 
     private val ans = ctx.getSharedPreferences("kopru_nusha_ans", Context.MODE_PRIVATE)
 
-    private suspend fun answer(c: com.nusha.okuyucu.data.FlashCard): String {
+    suspend fun answer(c: com.nusha.okuyucu.data.FlashCard): String {
+        if (c.back.isNotBlank()) return c.back
         ans.getString(c.id, null)?.let { return it }
         val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {

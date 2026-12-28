@@ -156,6 +156,7 @@ object Ocr {
         m.forEach { (p, ls) -> o.put(p.toString(), JSONArray().apply { ls.forEach { l -> put(JSONObject().put("t", l.text).put("r", JSONArray(l.rect.map { it.toDouble() }))) } }) }
         file(id).writeText(o.toString()); cache[id] = m
     }
+    fun ekle(id: String, p: Int, l: List<Line>) = save(id, load(id) + (p to l))
     fun shift(id: String, at: Int) { if (!has(id)) return; save(id, load(id).mapKeys { if (it.key >= at) it.key + 1 else it.key }) }
 
     /** Metni olmayan (taranmış) sayfaları tanır; tanınan sayfa sayısını döndürür. */

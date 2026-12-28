@@ -133,6 +133,8 @@ fun HomeScreen(nav: Nav) {
     var query by rememberSaveable { mutableStateOf("") }
     var fabOpen by remember { mutableStateOf(false) }
     var actionsFor by remember { mutableStateOf<DocEntry?>(null) }
+    val secili = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    fun degis(id: String) { if (id in secili) secili.remove(id) else secili.add(id) }
     var newFolder by remember { mutableStateOf(false) }
     val addPdf = rememberAddPdf(if (tab == 0) Category.COURSE else Category.BOOK)
     val docs = lib.libraryDocs()
@@ -161,7 +163,7 @@ fun HomeScreen(nav: Nav) {
                     item { EmptyState(Icons.Outlined.Search, "Sonuç yok", "“$query” adında bir belge bulunamadı.") }
                 }
                 items(res, key = { "s" + it.id }) { d ->
-                    DocRow(lib, d, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), onLong = { actionsFor = d }) { openDoc(nav, d) }
+                    DocRow(lib, d, Modifier.padding(horizontal = 20.dp, vertical = 6.dp).then(if (d.id in secili) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)) else Modifier), onLong = { degis(d.id) }) { if (secili.isNotEmpty()) degis(d.id) else openDoc(nav, d) }
                 }
                 item { ContentSearch(query, docs.map { it.id to it.title }) { id, page -> nav.openReader(id, page) } }
                 return@LazyColumn
@@ -230,6 +232,7 @@ fun HomeScreen(nav: Nav) {
         }
     }
 
+    com.nusha.okuyucu.ui.yeni.BelgeSecimi(secili, docs.map { it.id }) { id -> lib.docs[id]?.let { actionsFor = it } }
     actionsFor?.let { d -> DocActionsSheet(d, onOpen = { openDoc(nav, d) }, onDismiss = { actionsFor = null }) }
     if (newFolder) TextInputDialog("Yeni ders klasörü", label = "Ders adı", confirm = "Oluştur", onDismiss = { newFolder = false }) {
         App.store.addFolder(it); newFolder = false; tab = 0

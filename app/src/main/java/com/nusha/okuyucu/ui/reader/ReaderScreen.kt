@@ -132,6 +132,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -391,8 +395,8 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
             val ctl = WindowCompat.getInsetsController(w, view)
             ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             if (chrome) ctl.show(WindowInsetsCompat.Type.systemBars()) else ctl.hide(WindowInsetsCompat.Type.systemBars())
-            ctl.isAppearanceLightStatusBars = !extra.isDark
-            ctl.isAppearanceLightNavigationBars = !extra.isDark
+            ctl.isAppearanceLightStatusBars = false
+            ctl.isAppearanceLightNavigationBars = theme != ReaderTheme.NIGHT
         }
         onDispose { }
     }
@@ -619,8 +623,8 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
         AnimatedVisibility(chrome && c.inkTool == null, Modifier.align(Alignment.TopCenter), enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
             if (searchOpen) SearchBar(c, onClose = { searchOpen = false; c.clearSearch() })
             else TopBar(
+                c = c, cur = curPage, theme = theme,
                 title = lib.docs[cDocId]?.title ?: doc.title,
-                sub = "Sayfa ${curPage + 1} / ${c.pageCount}",
                 bookmarked = curPage in c.data.bookmarks,
                 hasTags = c.data.pageTags[curPage].orEmpty().isNotEmpty(),
                 hasNote = c.data.notes.any { it.page == curPage },
@@ -633,15 +637,6 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
                 },
                 onTag = { sheet = "tag" },
                 onNote = { notePage = curPage; noteAppend = null },
-                onDraw = { c.inkTool = InkTool.PEN; chrome = false },
-                onMore = { sheet = "options" },
-            )
-        }
-
-        // ---- Alt çubuk ----
-        AnimatedVisibility(chrome && c.inkTool == null && !searchOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-            BottomBar(
-                c = c, cur = curPage, theme = theme,
                 onNavigator = { navTab = if (outline.isNotEmpty()) 0 else 2; sheet = "nav" },
                 onThumbs = { showThumbs = true },
                 onTheme = {
@@ -653,7 +648,25 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
                     App.store.updateState(docId) { it.copy(mode = next) }
                     App.toast(if (next == ReadMode.PAGED) "Kitap modu: sayfaları yana çevir" else "Kaydırma modu: aşağı kaydır")
                 },
-                onTts = { startTts(tts, c, if (active == 1) second?.pdf ?: pdf else pdf) },
+                onMore = { sheet = "options" },
+            )
+        }
+
+        // ---- Sayfanın notu ----
+        val sayfaNotu = c.data.notes.firstOrNull { it.page == curPage && it.text.isNotBlank() }
+        AnimatedVisibility(chrome && c.inkTool == null && !searchOpen && tts.page < 0 && sayfaNotu != null, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 22.dp, bottom = 104.dp), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {
+            sayfaNotu?.let { n -> Column(Modifier.width(200.dp).graphicsLayer { rotationZ = -2f }.background(com.nusha.okuyucu.ui.yeni.Mv.sari).clickable { notePage = curPage; noteAppend = null }.padding(16.dp, 14.dp)) {
+                com.nusha.okuyucu.ui.yeni.Yazi("Notun", 15, Color(0xFF6B5200), true); com.nusha.okuyucu.ui.yeni.Yazi(n.text, 17, com.nusha.okuyucu.ui.yeni.Mv.murekkep, satir = 4) } }
+        }
+
+        // ---- Alt çubuk ----
+        AnimatedVisibility(chrome && c.inkTool == null && !searchOpen, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            BottomBar(Modifier,
+                vurgu = { if (c.inkColor == InkColors[0]) c.inkColor = InkColors[5]; c.inkTool = InkTool.MARKER; chrome = false },
+                kalem = { c.inkTool = InkTool.PEN; chrome = false },
+                kart = { c.regionMode = RegionMode.CARD; chrome = false; App.toast("Kartın cevabı olacak alanı parmağınla çerçevele") },
+                ses = { startTts(tts, c, if (active == 1) second?.pdf ?: pdf else pdf) },
+                sor = { nav.push(com.nusha.okuyucu.ui.Screen.Sor(cDocId)) },
             )
         }
 
@@ -666,7 +679,7 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
         }
 
         // ---- Sesli okuma paneli ----
-        AnimatedVisibility(tts.page >= 0 && c.inkTool == null, Modifier.align(Alignment.BottomCenter).padding(bottom = if (chrome) 150.dp else 0.dp), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+        AnimatedVisibility(tts.page >= 0 && c.inkTool == null, Modifier.align(Alignment.BottomCenter).padding(bottom = if (chrome) 96.dp else 0.dp), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             TtsBar(tts, settings.ttsRate)
         }
 
@@ -933,73 +946,69 @@ private fun BarIcon(icon: ImageVector, desc: String, tint: Color = MaterialTheme
     }
 }
 
+/** Mavi üst şerit: geri, ad, sayfa. Sayfaya dokununca araçlar açılır. */
 @Composable
 private fun TopBar(
-    title: String, sub: String, bookmarked: Boolean, hasTags: Boolean, hasNote: Boolean,
-    onBack: () -> Unit, onSearch: () -> Unit, onBookmark: () -> Unit, onTag: () -> Unit, onNote: () -> Unit, onDraw: () -> Unit, onMore: () -> Unit,
+    c: PaneController, cur: Int, theme: ReaderTheme, title: String, bookmarked: Boolean, hasTags: Boolean, hasNote: Boolean,
+    onBack: () -> Unit, onSearch: () -> Unit, onBookmark: () -> Unit, onTag: () -> Unit, onNote: () -> Unit,
+    onNavigator: () -> Unit, onThumbs: () -> Unit, onTheme: () -> Unit, onMode: () -> Unit, onMore: () -> Unit,
 ) {
-    Glass(Modifier.statusBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp).fillMaxWidth()) {
-        Column {
-            Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                BarIcon(Icons.AutoMirrored.Outlined.ArrowBack, "Geri", onClick = onBack)
-                Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(sub, style = MaterialTheme.typography.bodySmall.merge(TabularNums), color = LocalExtra.current.muted)
-                }
-                BarIcon(Icons.Outlined.MoreHoriz, "Daha fazla", onClick = onMore)
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                val accent = MaterialTheme.colorScheme.primary
-                BarIcon(Icons.Outlined.Search, "Ara", onClick = onSearch)
-                BarIcon(if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder, "Yer imi", if (bookmarked) Color(0xFFD9AE5F) else MaterialTheme.colorScheme.onSurface, onBookmark)
-                BarIcon(Icons.Outlined.Label, "Etiket", if (hasTags) accent else MaterialTheme.colorScheme.onSurface, onTag)
-                BarIcon(Icons.AutoMirrored.Outlined.StickyNote2, "Not", if (hasNote) accent else MaterialTheme.colorScheme.onSurface, onNote)
-                BarIcon(Icons.Outlined.Draw, "Çizim", onClick = onDraw)
-            }
-        }
-    }
-}
-
-@Composable
-private fun BottomBar(c: PaneController, cur: Int, theme: ReaderTheme, onNavigator: () -> Unit, onThumbs: () -> Unit, onTheme: () -> Unit, onMode: () -> Unit, onTts: () -> Unit) {
+    var acik by rememberSaveable { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var sliderValue by remember { mutableFloatStateOf(0f) }
-    val total = c.pageCount
-    Column(Modifier.navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
-        if (dragging) {
-            val p = sliderValue.roundToInt()
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Glass(shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Thumb(c, p, Modifier.width(90.dp))
-                        Spacer(Modifier.height(6.dp))
-                        Text("${p + 1}", style = MaterialTheme.typography.labelLarge.merge(TabularNums))
-                    }
-                }
+    val sari = MaterialTheme.colorScheme.primary
+    Column(Modifier.fillMaxWidth().background(com.nusha.okuyucu.ui.yeni.Mv.zemin).statusBarsPadding()) {
+        Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            BarIcon(Icons.AutoMirrored.Outlined.ArrowBack, "Geri", onClick = onBack)
+            com.nusha.okuyucu.ui.yeni.Yazi(title, 18, kalin = true, modifier = Modifier.weight(1f).padding(horizontal = 6.dp), satir = 1, hiza = TextAlign.Center)
+            Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Sayfa ve araçlar") { acik = !acik }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.nusha.okuyucu.ui.yeni.Yazi("${cur + 1}", 18, sari, true)
+                Icon(if (acik) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, "Araçlar", tint = sari, modifier = Modifier.size(20.dp))
             }
-            Spacer(Modifier.height(10.dp))
         }
-        Glass(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+        AnimatedVisibility(acik) {
+            Column(Modifier.fillMaxWidth().background(com.nusha.okuyucu.ui.yeni.Mv.nav).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                val total = c.pageCount
+                if (dragging) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.Center) { Thumb(c, sliderValue.roundToInt(), Modifier.width(90.dp)) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${(if (dragging) sliderValue.roundToInt() else cur) + 1}", style = MaterialTheme.typography.labelMedium.merge(TabularNums), modifier = Modifier.widthIn(min = 30.dp))
+                    Text("${(if (dragging) sliderValue.roundToInt() else cur) + 1}", style = MaterialTheme.typography.labelLarge.merge(TabularNums), color = Color.White, modifier = Modifier.widthIn(min = 30.dp))
                     Slider(
                         value = if (dragging) sliderValue else cur.toFloat(),
                         onValueChange = { dragging = true; sliderValue = it },
                         onValueChangeFinished = { c.goTo(sliderValue.roundToInt()); dragging = false },
                         valueRange = 0f..(total - 1).coerceAtLeast(1).toFloat(),
                         modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
-                        colors = SliderDefaults.colors(inactiveTrackColor = LocalExtra.current.subtle),
+                        colors = SliderDefaults.colors(inactiveTrackColor = com.nusha.okuyucu.ui.yeni.Mv.izgara),
                     )
-                    Text("$total", style = MaterialTheme.typography.labelMedium.merge(TabularNums), color = LocalExtra.current.muted)
+                    Text("$total", style = MaterialTheme.typography.labelLarge.merge(TabularNums), color = LocalExtra.current.muted)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                    BarIcon(Icons.AutoMirrored.Outlined.FormatListBulleted, "İçindekiler", onClick = onNavigator)
-                    BarIcon(Icons.Outlined.GridView, "Küçük resimler", onClick = onThumbs)
-                    BarIcon(when (theme) { ReaderTheme.DAY -> Icons.Outlined.LightMode; ReaderTheme.SEPIA -> Icons.Outlined.WbTwilight; ReaderTheme.GREEN -> Icons.Outlined.Eco; ReaderTheme.NIGHT -> Icons.Outlined.DarkMode }, "Tema", onClick = onTheme)
-                    BarIcon(if (c.mode == ReadMode.PAGED) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, "Sayfa geçişi", onClick = onMode)
-                    BarIcon(Icons.Outlined.PlayArrow, "Sesli oku", onClick = onTts)
+                val w = Color.White
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    BarIcon(Icons.Outlined.Search, "Ara", w, onSearch)
+                    BarIcon(if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder, "Yer imi", if (bookmarked) sari else w, onBookmark)
+                    BarIcon(Icons.Outlined.Label, "Etiket", if (hasTags) sari else w, onTag)
+                    BarIcon(Icons.AutoMirrored.Outlined.StickyNote2, "Not", if (hasNote) sari else w, onNote)
+                    BarIcon(Icons.AutoMirrored.Outlined.FormatListBulleted, "İçindekiler", w, onNavigator)
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    BarIcon(Icons.Outlined.GridView, "Küçük resimler", w, onThumbs)
+                    BarIcon(when (theme) { ReaderTheme.DAY -> Icons.Outlined.LightMode; ReaderTheme.SEPIA -> Icons.Outlined.WbTwilight; ReaderTheme.GREEN -> Icons.Outlined.Eco; ReaderTheme.NIGHT -> Icons.Outlined.DarkMode }, "Kâğıt rengi", w, onTheme)
+                    BarIcon(if (c.mode == ReadMode.PAGED) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, "Sayfa geçişi", w, onMode)
+                    BarIcon(Icons.Outlined.MoreHoriz, "Daha fazla", w, onMore)
+                    Spacer(Modifier.width(44.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Beş araç: vurgula, kalem, karta çevir, sesli oku, sor. */
+@Composable
+private fun BottomBar(modifier: Modifier, vurgu: () -> Unit, kalem: () -> Unit, kart: () -> Unit, ses: () -> Unit, sor: () -> Unit) {
+    Row(modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp).fillMaxWidth().height(68.dp).clip(RoundedCornerShape(16.dp)).background(com.nusha.okuyucu.ui.yeni.Mv.nav), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        listOf(Triple("Vurgula", "M4 20h16M7 15l9 -11 4 4 -9 9H7z", vurgu), Triple("Kalem", "M4 20l1 -5L16 4l4 4L9 19z", kalem), Triple("Karta çevir", "M5 7H15Q16 7 16 8V19Q16 20 15 20H5Q4 20 4 19V8Q4 7 5 7ZM8 7V4h12v13h-4", kart), Triple("Sesli oku", "M4 10v4h4l5 4V6L8 10zM17 9c1.5 2 1.5 4 0 6", ses), Triple("Sor", "M4 5h16v11H11l-5 4v-4H4z", sor)).forEachIndexed { i, (ad, d, f) ->
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(if (i == 0) com.nusha.okuyucu.ui.yeni.Mv.sari else Color.Transparent).clickable(onClickLabel = ad, onClick = f), contentAlignment = Alignment.Center) {
+                com.nusha.okuyucu.ui.yeni.Cizim(24f, 24f, Modifier.width(26.dp), ad) { drawPath(com.nusha.okuyucu.ui.yeni.yol(d), if (i == 0) com.nusha.okuyucu.ui.yeni.Mv.murekkep else Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
             }
         }
     }

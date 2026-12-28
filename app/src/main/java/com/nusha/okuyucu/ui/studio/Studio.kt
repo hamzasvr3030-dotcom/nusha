@@ -74,167 +74,11 @@ private val TR = Locale("tr")
 // =====================================================================
 // Alt sekme çubuğu: Panel · Kitaplık · Tekrar · Sınav · Profil
 // =====================================================================
-val TabScreens: List<Screen> = listOf(Screen.Panel, Screen.Home, Screen.ReviewHub, Screen.Exams, Screen.Profile)
 
-@Composable
-fun TabBar(nav: Nav, modifier: Modifier = Modifier) {
-    val lib by App.store.state.collectAsState()
-    val due = remember(lib.cards, lib.reviewDays) { Study.dueCards(lib, newLimit = App.settings.value.dailyNew).size }
-    val items = listOf(
-        Triple(Screen.Panel as Screen, "Panel", Icons.Outlined.SpaceDashboard),
-        Triple(Screen.Home as Screen, "Kitaplık", Icons.AutoMirrored.Outlined.LibraryBooks),
-        Triple(Screen.ReviewHub as Screen, "Tekrar", Icons.Outlined.Style),
-        Triple(Screen.Exams as Screen, "Sınav", Icons.Outlined.School),
-        Triple(Screen.Profile as Screen, "Profil", Icons.Outlined.Person),
-    )
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
-        Row(Modifier.navigationBarsPadding().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-            items.forEach { (s, l, ic) ->
-                val sel = nav.current == s
-                val col = if (sel) MaterialTheme.colorScheme.primary else LocalExtra.current.muted
-                Column(Modifier.weight(1f).fillMaxHeight().clickable { if (!sel) nav.tab(s) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    BadgedBox(badge = { if (s == Screen.ReviewHub && due > 0) Badge(containerColor = MaterialTheme.colorScheme.primary) { Text("$due") } }) {
-                        Box(Modifier.clip(CircleShape).background(if (sel) col.copy(alpha = 0.12f) else Color.Transparent).padding(horizontal = 16.dp, vertical = 4.dp)) { Icon(ic, l, tint = col, modifier = Modifier.size(22.dp)) }
-                    }
-                    Text(l, style = MaterialTheme.typography.labelSmall, color = col)
-                }
-            }
-        }
-    }
-}
 
 // =====================================================================
 // 01 Ders paneli
 // =====================================================================
-@Composable
-fun PanelScreen(nav: Nav) {
-    val lib by App.store.state.collectAsState()
-    val settings by App.settings.flow.collectAsState()
-    val extra = LocalExtra.current
-    val exam = Study.nextExam(lib)
-    val due = Study.dueCards(lib, newLimit = settings.dailyNew)
-    val wrongDue = Study.dueWrongs(lib)
-    var addExam by remember { mutableStateOf(false) }
-    val now = LocalDate.now()
-    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(bottom = 96.dp)) {
-        item {
-            Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        val who = kasa.sdk.rememberUserName()
-                        Text((now.dayOfWeek.getDisplayName(TextStyle.FULL, TR) + (who?.let { " · Merhaba, $it" } ?: "")).uppercase(TR), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        Text("Ders paneli", style = MaterialTheme.typography.displaySmall)
-                    }
-                    IconBubble(Icons.Outlined.Timer, "Pomodoro") { nav.push(Screen.Settings) }
-                }
-            }
-        }
-        // 1 sınav geri sayım kartı
-        item {
-            Spacer(Modifier.height(18.dp))
-            if (exam != null) {
-                val p = Study.prep(lib, exam.folderId)
-                val col = Study.folderColor(lib, exam.folderId).toColor()
-                val left = exam.day - Study.today()
-                Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(NC.Ink, Color(0xFF2E2A7A)))).clickable { nav.push(Screen.ExamPlan(exam.id)) }.padding(20.dp)) {
-                    Column {
-                        Text("${exam.kind.uppercase(TR)} HAFTASI", style = MaterialTheme.typography.labelSmall, color = Color(0xFFA5B4FC))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("${Study.folderName(lib, exam.folderId)} · ${if (left == 0L) "bugün" else "$left gün"}", fontFamily = Gelasio, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, color = Color.White)
-                                Spacer(Modifier.height(4.dp))
-                                Text("Hazırlık: ${p.chaptersDone}/${p.chapters} bölüm · ${p.cards} kart", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFC7CBEA))
-                            }
-                            Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
-                                Canvas(Modifier.fillMaxSize()) {
-                                    drawArc(Color.White.copy(alpha = 0.15f), 0f, 360f, false, style = Stroke(7.dp.toPx()))
-                                    drawArc(col.takeIf { it != NC.Indigo } ?: NC.Sky, -90f, 360f * p.percent / 100f, false, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
-                                }
-                                Text("%${p.percent}", color = Color.White, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        Row(Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.EventNote, null, tint = NC.Ink, modifier = Modifier.size(18.dp))
-                            Text("  Bugünün planı", style = MaterialTheme.typography.labelLarge, color = NC.Ink)
-                        }
-                    }
-                }
-            } else {
-                Card(Modifier.padding(horizontal = 20.dp).fillMaxWidth().pressable({ addExam = true })) {
-                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.EventAvailable, null, tint = MaterialTheme.colorScheme.primary) }
-                        Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                            Text("Sınav tarihi ekle", style = MaterialTheme.typography.titleMedium)
-                            Text("Geri sayım, hazırlık yüzdesi ve gün gün plan", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                        }
-                        Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-        }
-        // 2 bugünkü tekrar
-        item {
-            Spacer(Modifier.height(14.dp))
-            Card(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("BUGÜNKÜ TEKRAR", style = MaterialTheme.typography.labelSmall, color = extra.muted)
-                        Text(if (due.isEmpty()) "Tekrar edilecek kart yok" else "${due.size} kart · yaklaşık ${Study.minutesFor(due.size)} dk", style = MaterialTheme.typography.titleMedium.merge(TabularNums))
-                        if (wrongDue.isNotEmpty()) Text("+ ${wrongDue.size} soru yanlış defterinden", style = MaterialTheme.typography.bodySmall, color = NC.Bad)
-                    }
-                    Box(Modifier.clip(CircleShape).background(if (due.isEmpty()) extra.subtle else MaterialTheme.colorScheme.primary)
-                        .clickable { if (due.isNotEmpty()) nav.push(Screen.Session(due.map { it.id }, "Bugünkü tekrar")) else if (wrongDue.isNotEmpty()) nav.push(Screen.Mock(wrongDue.map { "${it.docId}:${it.page}" }, 0, "Yanlış defteri", true)) }
-                        .padding(horizontal = 20.dp, vertical = 11.dp)) {
-                        Text("Başla", style = MaterialTheme.typography.labelLarge, color = if (due.isEmpty()) extra.muted else MaterialTheme.colorScheme.onPrimary)
-                    }
-                }
-            }
-        }
-        // 3 derslerim
-        item {
-            Spacer(Modifier.height(24.dp))
-            SectionTitle("Derslerim", Modifier.padding(horizontal = 20.dp)) { TextButton(onClick = { nav.tab(Screen.Home) }) { Text("Kitaplık") } }
-            Spacer(Modifier.height(6.dp))
-        }
-        val courses = lib.folders.sortedBy { it.createdAt }.map { it.id as String? } + if (lib.libraryDocs().any { it.category == Category.COURSE && it.folderId == null }) listOf(null) else emptyList()
-        if (courses.isEmpty()) item { EmptyState(Icons.Outlined.School, "Henüz ders yok", "Kitaplık sekmesinden bir ders klasörü oluştur ve PDF ekle.") }
-        items(courses, key = { it ?: "none" }) { fid ->
-            val p = Study.prep(lib, fid)
-            val col = Study.folderColor(lib, fid).toColor()
-            Card(Modifier.padding(horizontal = 20.dp, vertical = 5.dp).fillMaxWidth().pressable({ nav.push(Screen.Folder(fid)) }), corner = 18.dp) {
-                Row(Modifier.height(IntrinsicSize.Min)) {
-                    Box(Modifier.width(6.dp).fillMaxHeight().background(col))
-                    Column(Modifier.padding(14.dp).weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(Study.folderName(lib, fid), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${p.pagesRead}/${p.pages} s.", style = MaterialTheme.typography.labelMedium.merge(TabularNums), color = extra.muted)
-                        }
-                        Text("${p.cards} kart · ${p.questions} çıkmış soru", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                        Spacer(Modifier.height(8.dp))
-                        ProgressLine(if (p.pages > 0) p.pagesRead.toFloat() / p.pages else 0f, Modifier.fillMaxWidth(), color = col, height = 4.dp)
-                    }
-                }
-            }
-        }
-        // 4 ısı haritası
-        item {
-            Spacer(Modifier.height(24.dp))
-            SectionTitle("Çalışma ısı haritası", Modifier.padding(horizontal = 20.dp))
-            Spacer(Modifier.height(8.dp))
-            Card(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    StudyHeatMap(lib)
-                    Spacer(Modifier.height(8.dp))
-                    val week = lib.days.filterKeys { runCatching { !LocalDate.parse(it).isBefore(now.minusDays(6)) }.getOrDefault(false) }.values.sumOf { it.seconds } / 60
-                    Text("Son 12 hafta · bu hafta ${week} dk · tekrar serisi ${Study.reviewStreak(lib)} gün", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                }
-            }
-        }
-    }
-    if (addExam) ExamDialog(null, onDismiss = { addExam = false })
-}
 
 /** Günlük çalışma dakikaları 12 haftalık ızgarada. */
 @Composable
@@ -262,72 +106,6 @@ fun StudyHeatMap(lib: LibraryState, weeks: Int = 12) {
 // =====================================================================
 // Tekrar sekmesi
 // =====================================================================
-@Composable
-fun ReviewHubScreen(nav: Nav) {
-    val lib by App.store.state.collectAsState()
-    val settings by App.settings.flow.collectAsState()
-    val extra = LocalExtra.current
-    val due = Study.dueCards(lib, newLimit = settings.dailyNew)
-    val wrongDue = Study.dueWrongs(lib)
-    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(bottom = 96.dp)) {
-        item {
-            Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 14.dp)) {
-                Text("ARALIKLI TEKRAR · FSRS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                Text("Tekrar", style = MaterialTheme.typography.displaySmall)
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Stat("${due.size}", "bugün", Modifier.weight(1f))
-                    Stat("${lib.cards.count { it.state == 2 && it.stability >= 2f }}", "öğrenildi", Modifier.weight(1f))
-                    Stat("${Study.reviewStreak(lib)} gün", "seri", Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(14.dp))
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (due.isEmpty()) extra.subtle else MaterialTheme.colorScheme.primary)
-                    .clickable { if (due.isNotEmpty()) nav.push(Screen.Session(due.map { it.id }, "Bugünkü tekrar")) else App.toast("Bugünlük tekrar bitti") }.padding(18.dp), contentAlignment = Alignment.Center) {
-                    Text(if (due.isEmpty()) "Bugünlük tekrar bitti" else "${due.size} kartı tekrar et · ~${Study.minutesFor(due.size)} dk", style = MaterialTheme.typography.titleMedium, color = if (due.isEmpty()) extra.muted else MaterialTheme.colorScheme.onPrimary)
-                }
-                if (wrongDue.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(NC.Bad.copy(alpha = 0.12f)).border(1.dp, NC.Bad.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
-                        .clickable { nav.push(Screen.Mock(wrongDue.map { "${it.docId}:${it.page}" }, 0, "Yanlış defteri", true)) }.padding(16.dp), contentAlignment = Alignment.Center) {
-                        Text("Yanlış defteri: ${wrongDue.size} soru bugün", style = MaterialTheme.typography.titleSmall, color = NC.Bad)
-                    }
-                }
-                Spacer(Modifier.height(22.dp))
-                SectionTitle("Derslere göre")
-            }
-        }
-        val byFolder = lib.cards.groupBy { lib.docs[it.docId]?.folderId }
-        items(byFolder.keys.toList(), key = { it ?: "none" }) { fid ->
-            val ids = lib.libraryDocs().filter { it.folderId == fid }.map { it.id }.toSet()
-            val cs = lib.cards.filter { lib.docs[it.docId]?.folderId == fid }
-            val d = Study.dueCards(lib, ids, settings.dailyNew)
-            val col = Study.folderColor(lib, fid).toColor()
-            Card(Modifier.padding(horizontal = 20.dp, vertical = 5.dp).fillMaxWidth().pressable({ nav.push(Screen.Cards(ids.toList(), Study.folderName(lib, fid))) }), corner = 18.dp) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(col))
-                    Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                        Text(Study.folderName(lib, fid) + " · Formüller", style = MaterialTheme.typography.titleSmall)
-                        Text("${cs.size} kart · ${cs.count { it.state == 0 }} yeni · ${d.size} bugün", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                    }
-                    if (d.isNotEmpty()) TextButton(onClick = { nav.push(Screen.Session(d.map { it.id }, Study.folderName(lib, fid) + " · Formüller")) }) { Text("Başla") }
-                }
-            }
-        }
-        if (lib.cards.isEmpty()) item { EmptyState(Icons.Outlined.Style, "Henüz kart yok", "Okurken kalemle bir formülün etrafına dikdörtgen çiz ya da ••• menüsünden \"Formül kartı oluştur\"u seç.") }
-        item {
-            Spacer(Modifier.height(18.dp))
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                SectionTitle("Diğer")
-                LinkRow(Icons.Outlined.Style, "Tüm kartlar", "${lib.cards.size} kart") { nav.push(Screen.Cards(emptyList(), "Tüm kartlar")) }
-                LinkRow(Icons.Outlined.Sell, "Etiketli sayfaları tekrar et", "Çıkmış soru, Önemli, Formül…") {
-                    val ids = lib.libraryDocs().map { it.id }
-                    nav.push(Screen.Review(ids, "Tüm belgeler", setOf("cikmis", "sinav", "onemli", "formul")))
-                }
-                LinkRow(Icons.AutoMirrored.Outlined.MenuBook, "Kelimelerim", "${lib.words.size} kelime · Kadraj ve Çevir Bak ile ortak") { nav.push(Screen.Words) }
-            }
-        }
-    }
-}
 
 @Composable
 private fun Stat(v: String, l: String, modifier: Modifier) {
@@ -354,81 +132,6 @@ fun LinkRow(icon: ImageVector, title: String, sub: String, tint: Color = Materia
 // =====================================================================
 // Sınav sekmesi
 // =====================================================================
-@Composable
-fun ExamsScreen(nav: Nav) {
-    val lib by App.store.state.collectAsState()
-    val extra = LocalExtra.current
-    var edit by remember { mutableStateOf<Exam?>(null) }
-    var adding by remember { mutableStateOf(false) }
-    var mock by remember { mutableStateOf(false) }
-    val upcoming = lib.exams.filter { it.day >= Study.today() }.sortedBy { it.day }
-    val past = lib.exams.filter { it.day < Study.today() }.sortedByDescending { it.day }
-    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(bottom = 96.dp)) {
-        item {
-            Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("SINAV TAKVİMİ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        Text("Sınav", style = MaterialTheme.typography.displaySmall)
-                    }
-                    IconBubble(Icons.Outlined.Add, "Sınav ekle") { adding = true }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-        }
-        if (upcoming.isEmpty()) item { EmptyState(Icons.Outlined.EventAvailable, "Yaklaşan sınav yok", "Her derse sınav tarihi ekle; panelde geri sayım ve hazırlık yüzdesi görünsün.") { Button(onClick = { adding = true }) { Text("Sınav ekle") } } }
-        items(upcoming, key = { it.id }) { e ->
-            val p = Study.prep(lib, e.folderId)
-            val col = Study.folderColor(lib, e.folderId).toColor()
-            val left = e.day - Study.today()
-            Card(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().pressable({ nav.push(Screen.ExamPlan(e.id)) }, { edit = e }), corner = 20.dp) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.width(62.dp).clip(RoundedCornerShape(14.dp)).background(col.copy(alpha = 0.12f)).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (left == 0L) "BUGÜN" else "$left", style = if (left == 0L) MaterialTheme.typography.labelLarge else MaterialTheme.typography.headlineSmall.merge(TabularNums), color = col)
-                        if (left > 0) Text("gün", style = MaterialTheme.typography.labelSmall, color = col)
-                    }
-                    Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                        Text("${Study.folderName(lib, e.folderId)} · ${e.kind}", style = MaterialTheme.typography.titleMedium)
-                        Text(Study.dayLabel(e.day) + if (e.title.isNotBlank() && e.title != e.kind) " · ${e.title}" else "", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                        Spacer(Modifier.height(6.dp))
-                        ProgressLine(p.percent / 100f, Modifier.fillMaxWidth(), color = col, height = 4.dp)
-                        Text("Hazırlık %${p.percent} · ${p.chaptersDone}/${p.chapters} bölüm · ${p.questions} çıkmış soru", style = MaterialTheme.typography.labelSmall, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
-            }
-        }
-        item {
-            Spacer(Modifier.height(22.dp))
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                SectionTitle("Deneme ve yanlışlar")
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BigTile(Icons.Outlined.Quiz, "Deneme sınavı", "${Study.pastQuestions(lib, lib.libraryDocs().map { it.id }).size} soru bankada", MaterialTheme.colorScheme.primary, Modifier.weight(1f)) { mock = true }
-                    BigTile(Icons.Outlined.ErrorOutline, "Yanlış defteri", "${lib.wrongs.size} soru · ${Study.dueWrongs(lib).size} bugün", NC.Bad, Modifier.weight(1f)) { nav.push(Screen.WrongBook) }
-                }
-                if (lib.mocks.isNotEmpty()) {
-                    Spacer(Modifier.height(20.dp))
-                    SectionTitle("Denemeler arası başarı")
-                    Spacer(Modifier.height(8.dp))
-                    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { MockChart(lib.mocks.sortedBy { it.at }.takeLast(12)) } }
-                    lib.mocks.sortedByDescending { it.at }.take(5).forEach { m ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(m.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${m.results.count { it }}/${m.results.size} · ${m.seconds / 60} dk", style = MaterialTheme.typography.labelMedium.merge(TabularNums), color = extra.muted)
-                        }
-                    }
-                }
-                if (past.isNotEmpty()) {
-                    Spacer(Modifier.height(18.dp)); SectionTitle("Geçmiş sınavlar")
-                    past.take(6).forEach { e -> Text("${Study.folderName(lib, e.folderId)} · ${e.kind} · ${Study.dayLabel(e.day)}", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(vertical = 4.dp).clickable { edit = e }) }
-                }
-            }
-        }
-    }
-    if (adding) ExamDialog(null, onDismiss = { adding = false })
-    edit?.let { e -> ExamDialog(e, onDismiss = { edit = null }) }
-    if (mock) MockSetupDialog(onDismiss = { mock = false }) { qs, min, title -> mock = false; nav.push(Screen.Mock(qs, min, title, false)) }
-}
 
 @Composable
 private fun BigTile(icon: ImageVector, title: String, sub: String, col: Color, modifier: Modifier, onClick: () -> Unit) {
@@ -506,7 +209,7 @@ fun ExamDialog(e: Exam?, onDismiss: () -> Unit) {
 @Composable
 fun ExamPlanScreen(nav: Nav, examId: String) {
     val lib by App.store.state.collectAsState()
-    val e = lib.exams.firstOrNull { it.id == examId } ?: run { LaunchedEffect(Unit) { nav.pop() }; return }
+    val e = com.nusha.okuyucu.ui.yeni.planSinavi(examId, lib) ?: run { LaunchedEffect(Unit) { nav.pop() }; return }
     val ctx = LocalContext.current
     val extra = LocalExtra.current
     val plan = remember(lib, e) { Study.plan(lib, e) }
@@ -516,7 +219,7 @@ fun ExamPlanScreen(nav: Nav, examId: String) {
     LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(bottom = 40.dp)) {
         item {
             Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp)) {
-                Row { IconBubble(Icons.AutoMirrored.Outlined.ArrowBack, "Geri") { nav.pop() }; Spacer(Modifier.weight(1f)); TextButton(onClick = { editing = true }) { Text("Düzenle") } }
+                Row { IconBubble(Icons.AutoMirrored.Outlined.ArrowBack, "Geri") { nav.pop() }; Spacer(Modifier.weight(1f)); if (lib.exams.any { it.id == e.id }) TextButton(onClick = { editing = true }) { Text("Düzenle") } }
                 Spacer(Modifier.height(16.dp))
                 Text("DERS HAZIRLIK PLANI", style = MaterialTheme.typography.labelSmall, color = col)
                 Text("${Study.folderName(lib, e.folderId)} · ${e.kind}", style = MaterialTheme.typography.displaySmall)
@@ -738,41 +441,6 @@ private fun QuestionPage(pool: DocPool, docId: String, page: Int, data: DocData,
     }
 }
 
-@Composable
-fun WrongBookScreen(nav: Nav) {
-    val lib by App.store.state.collectAsState()
-    val extra = LocalExtra.current
-    val due = Study.dueWrongs(lib)
-    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(bottom = 40.dp)) {
-        item {
-            Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp)) {
-                IconBubble(Icons.AutoMirrored.Outlined.ArrowBack, "Geri") { nav.pop() }
-                Spacer(Modifier.height(16.dp))
-                Text("YANLIŞ DEFTERİ", style = MaterialTheme.typography.labelSmall, color = NC.Bad)
-                Text("${lib.wrongs.size} soru", style = MaterialTheme.typography.displaySmall)
-                Text("Yanlışlar 1, 3 ve 7 gün sonra yeniden sorulur; üçünde de doğruysa defterden düşer.", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
-                Spacer(Modifier.height(14.dp))
-                Button(onClick = { if (due.isEmpty()) App.toast("Bugün sorulacak yanlış yok") else nav.push(Screen.Mock(due.map { "${it.docId}:${it.page}" }, 0, "Yanlış defteri", true)) },
-                    colors = ButtonDefaults.buttonColors(containerColor = NC.Bad), modifier = Modifier.fillMaxWidth()) { Text(if (due.isEmpty()) "Bugün soru yok" else "Bugünkü ${due.size} soruyu sor") }
-                Spacer(Modifier.height(16.dp))
-            }
-        }
-        if (lib.wrongs.isEmpty()) item { EmptyState(Icons.Outlined.TaskAlt, "Defter boş", "Denemede yanlış işaretlediğin sorular burada birikir.") }
-        items(lib.wrongs.sortedBy { it.due }, key = { it.id }) { w ->
-            Card(Modifier.padding(horizontal = 20.dp, vertical = 5.dp).fillMaxWidth().pressable({ nav.openReader(w.docId, w.page) }, {
-                App.store.update { s -> s.copy(wrongs = s.wrongs.filterNot { it.id == w.id }) }; App.toast("Defterden çıkarıldı")
-            }), corner = 16.dp) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(w.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${lib.docs[w.docId]?.title ?: ""} · s. ${w.page + 1} · ${w.wrong} yanlış · ${w.right} doğru", style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 1)
-                    }
-                    Text(if (w.due <= Study.today()) "bugün" else Study.dayLabel(w.due), style = MaterialTheme.typography.labelMedium, color = if (w.due <= Study.today()) NC.Bad else extra.muted)
-                }
-            }
-        }
-    }
-}
 
 // =====================================================================
 // Profil sekmesi
@@ -786,7 +454,7 @@ fun ProfileScreen(nav: Nav) {
     LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(bottom = 96.dp)) {
         item {
             Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 14.dp)) {
-                Text("NÜSHA 2.0", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text("NÜSHA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Text("Profil", style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

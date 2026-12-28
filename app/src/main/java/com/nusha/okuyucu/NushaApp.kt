@@ -15,7 +15,9 @@ class NushaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         runCatching { FitzContext.init() }
+        com.nusha.okuyucu.data.Ek.init(this); com.nusha.okuyucu.data.Okul.init(this); com.nusha.okuyucu.data.Yapay.init(this)
         App.store = Store(this)
+        runCatching { App.store.copuBosalt() }
         App.settings = SettingsRepo(this)
         App.importer = Importer(this, App.store)
         App.backup = Backup(this, App.store)
@@ -26,7 +28,7 @@ class NushaApp : Application() {
             breakMin = App.settings.value.pomodoroBreak
         }
         kopru.sync.Kopru.init(this) { listOf(com.nusha.okuyucu.eco.KopruNushaNotes(this), com.nusha.okuyucu.eco.KopruNushaReading(this), com.nusha.okuyucu.eco.KopruNushaCards(this)) }
-        App.store.onSaved = { WidgetUpdater.refreshIfChanged(this); com.nusha.okuyucu.widget.ReviewWidget.refresh(this); kopru.sync.Kopru.poke(this, 8000) }
+        App.store.onSaved = { WidgetUpdater.refreshIfChanged(this); com.nusha.okuyucu.widget.ReviewWidget.refresh(this); com.nusha.okuyucu.widget.BugunWidget.refresh(this); com.nusha.okuyucu.widget.KartWidget.refresh(this); kopru.sync.Kopru.poke(this, 8000) }
         // Kasa SDK: çökme raporu, açılış testi, şifreli veri yedeği (notlar, çizimler, kartlar)
         kasa.sdk.KasaSdk.init(this,
             backup = { out -> App.store.saveNow(); out.write(App.store.exportJson().toByteArray()) },

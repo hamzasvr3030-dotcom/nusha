@@ -18,8 +18,8 @@ android {
         applicationId = "com.nusha.okuyucu"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "2.4.1"
+        versionCode = 13
+        versionName = "3.0.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
@@ -69,4 +69,9 @@ dependencies {
     // 2.0: taranmış PDF'te OCR (çevrimdışı) ve İngilizce -> Türkçe cihaz içi çeviri
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:translate:17.0.3")
+    // 3.0: tahtayı çek
+    val kamera = "1.5.1"
+    implementation("androidx.camera:camera-camera2:$kamera"); implementation("androidx.camera:camera-lifecycle:$kamera"); implementation("androidx.camera:camera-view:$kamera")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 }

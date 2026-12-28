@@ -1,1 +1,9 @@
-- Yeni logo
+- Baştan çizilen arayüz: Masa, Sor, Tekrar, Sınav
+- Sınav modu: günde kaç sayfa, hangi gün deneme
+- Deneme: ders notlarından (Gemini), formüllerden ya da çıkmış sorulardan
+- Tahtayı çek: köşeleri düzeltir, yazıyı okur, dersin klasörüne koyar
+- Formüller: hazır bağıntılar, kendi formüllerin, birim çevirici, her gün 3 formül
+- Belgeye sor: yanıtı sayfasıyla gösterir
+- Çoklu seçme ve 30 günlük çöp kutusu
+- Dört widget, açılış animasyonu, hareketi kapatma
+- Notların, çizimlerin, kartların ve belgelerin aynen durur

@@ -3,6 +3,7 @@
 package com.nusha.okuyucu.ui.library
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,8 @@ fun FolderScreen(nav: Nav, folderId: String?) {
         d.category == Category.COURSE && (if (folderId == null) d.folderId == null || lib.folders.none { it.id == d.folderId } else d.folderId == folderId)
     }.sortedWith(compareByDescending<DocEntry> { lib.state(it.id).lastOpened }.thenBy { it.title })
     var actionsFor by remember { mutableStateOf<DocEntry?>(null) }
+    val secili = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    fun degis(id: String) { if (id in secili) secili.remove(id) else secili.add(id) }
     var menu by remember { mutableStateOf(false) }
     var rename by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
@@ -111,11 +114,11 @@ fun FolderScreen(nav: Nav, folderId: String?) {
                                 .padding(horizontal = 20.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Outlined.Replay, null, tint = Color.White)
+                            Icon(Icons.Outlined.Replay, null, tint = Color(0xFF1B2A5C))
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Tekrar et", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                                Text("İşaretlediğin sayfaları art arda gör", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+                                Text("Tekrar et", style = MaterialTheme.typography.titleMedium, color = Color(0xFF1B2A5C))
+                                Text("İşaretlediğin sayfaları art arda gör", style = MaterialTheme.typography.bodySmall, color = Color(0xFF1B2A5C).copy(alpha = 0.8f))
                             }
                         }
                         Spacer(Modifier.height(12.dp))
@@ -136,7 +139,7 @@ fun FolderScreen(nav: Nav, folderId: String?) {
                 }
             }
             items(docs, key = { it.id }) { d ->
-                DocRow(lib, d, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), onLong = { actionsFor = d }) { openDoc(nav, d) }
+                DocRow(lib, d, Modifier.padding(horizontal = 20.dp, vertical = 6.dp).then(if (d.id in secili) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)) else Modifier), onLong = { degis(d.id) }) { if (secili.isNotEmpty()) degis(d.id) else openDoc(nav, d) }
             }
         }
         Box(
@@ -144,9 +147,10 @@ fun FolderScreen(nav: Nav, folderId: String?) {
                 .shadow(14.dp, CircleShape, ambientColor = color, spotColor = color).clip(CircleShape).background(color)
                 .pressable(addPdf),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.Add, "PDF ekle", tint = Color.White, modifier = Modifier.size(26.dp)) }
+        ) { Icon(Icons.Outlined.Add, "PDF ekle", tint = Color(0xFF1B2A5C), modifier = Modifier.size(26.dp)) }
     }
 
+    com.nusha.okuyucu.ui.yeni.BelgeSecimi(secili, docs.map { it.id }) { id -> lib.docs[id]?.let { actionsFor = it } }
     actionsFor?.let { d -> DocActionsSheet(d, onOpen = { openDoc(nav, d) }, onDismiss = { actionsFor = null }) }
     if (menu && folder != null) {
         ModalBottomSheet(onDismissRequest = { menu = false }, containerColor = MaterialTheme.colorScheme.surface) {

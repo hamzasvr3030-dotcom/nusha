@@ -100,17 +100,8 @@ fun SettingsScreen(nav: Nav) {
             Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp)) {
                 IconBubble(Icons.AutoMirrored.Outlined.ArrowBack, "Geri") { nav.pop() }
                 Spacer(Modifier.height(22.dp))
-                Text("Ayarlar", style = MaterialTheme.typography.displaySmall)
+                Text("Ayrıntılar", style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.height(10.dp))
-            }
-        }
-        item {
-            Group("Görünüm") {
-                Choice("Uygulama teması", listOf(AppTheme.SYSTEM to "Sistem", AppTheme.LIGHT to "Açık", AppTheme.DARK to "Koyu"), s.appTheme) { v -> App.settings.update { it.copy(appTheme = v) } }
-                if (Build.VERSION.SDK_INT >= 31) {
-                    Divider()
-                    Toggle("Telefon renklerine uyum", "Duvar kağıdından renk alır (Material You)", s.dynamicColor) { v -> App.settings.update { it.copy(dynamicColor = v) } }
-                }
             }
         }
         item {
@@ -212,7 +203,7 @@ fun SettingsScreen(nav: Nav) {
         item {
             Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Nüsha", style = MaterialTheme.typography.titleLarge)
-                Text("Sürüm ${Updater.current(ctx)} · Sözlük dışında tamamen çevrimdışı", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                Text("Sürüm ${Updater.current(ctx)} · Yapay zekâ ve sözlük dışında çevrimdışı", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                 Text("PDF motoru: MuPDF (AGPL)", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             }
         }

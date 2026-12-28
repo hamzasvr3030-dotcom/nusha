@@ -45,10 +45,8 @@ object WidgetUpdater {
         val doc = s.libraryDocs().filter { s.state(it.id).lastOpened > 0 }.maxByOrNull { s.state(it.id).lastOpened }
         val views = RemoteViews(context.packageName, R.layout.widget_continue)
         if (doc == null) {
-            views.setTextViewText(R.id.widget_title, "Henüz okunan belge yok")
-            views.setTextViewText(R.id.widget_sub, "Nüsha'yı açıp bir PDF ekle")
-            views.setViewVisibility(R.id.widget_progress, View.GONE)
-            views.setImageViewResource(R.id.widget_cover, R.drawable.widget_cover_placeholder)
+            views.setTextViewText(R.id.widget_title, "Masan boş")
+            views.setTextViewText(R.id.widget_sub, "Bir PDF ekle, buradan sürdür")
             val intent = Intent(context, MainActivity::class.java)
             views.setOnClickPendingIntent(R.id.widget_root,
                 PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
@@ -56,15 +54,7 @@ object WidgetUpdater {
             val st = s.state(doc.id)
             val total = doc.pageCount.coerceAtLeast(1)
             views.setTextViewText(R.id.widget_title, doc.title)
-            views.setTextViewText(R.id.widget_sub, "Sayfa ${st.page + 1} / $total · %${((st.page + 1) * 100 / total)}")
-            views.setViewVisibility(R.id.widget_progress, View.VISIBLE)
-            views.setProgressBar(R.id.widget_progress, total, st.page + 1, false)
-            val cover = App.store.coverFile(doc.id)
-            val bmp = if (cover.exists()) runCatching {
-                BitmapFactory.decodeFile(cover.absolutePath, BitmapFactory.Options().apply { inSampleSize = 2 })
-            }.getOrNull() else null
-            if (bmp != null) views.setImageViewBitmap(R.id.widget_cover, bmp)
-            else views.setImageViewResource(R.id.widget_cover, R.drawable.widget_cover_placeholder)
+            views.setTextViewText(R.id.widget_sub, "Sayfa ${st.page + 1}, %${((st.page + 1) * 100 / total)}")
             val intent = Intent(context, MainActivity::class.java).apply {
                 action = ACTION_CONTINUE
                 putExtra(EXTRA_DOC, doc.id)
