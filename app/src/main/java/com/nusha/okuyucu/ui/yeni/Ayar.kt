@@ -51,7 +51,7 @@ import java.time.LocalDateTime
 fun AyarEkrani(nav: Nav) {
     val a by App.settings.flow.collectAsState(); val ctx = LocalContext.current; val kapsam = rememberCoroutineScope(); var anahtar by remember { mutableStateOf(false) }; val lib by App.store.state.collectAsState()
     Column(Modifier.fillMaxSize().background(Mv.zemin).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Baslik("Ayarlar"); Yazi("Nüsha ${com.nusha.okuyucu.util.Updater.current(ctx)}", 18, Mv.buz) }; KagitYigini(Modifier.width(108.dp)) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Baslik("Ayarlar"); Yazi("Nüsha ${com.nusha.okuyucu.util.Updater.current(ctx)}", 18, Mv.buz) } }
         Spacer(Modifier.height(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AnahtarKart("Akıllı tekrar", "Kartları unutmadan önce sorar", a.akilliTekrar, Modifier.gir(0)) { v -> App.settings.update { it.copy(akilliTekrar = v) } }

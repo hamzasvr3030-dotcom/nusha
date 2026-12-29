@@ -114,11 +114,11 @@ fun FolderScreen(nav: Nav, folderId: String?) {
                                 .padding(horizontal = 20.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Outlined.Replay, null, tint = Color(0xFF1B2A5C))
+                            Icon(Icons.Outlined.Replay, null, tint = Color(0xFF121416))
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Tekrar et", style = MaterialTheme.typography.titleMedium, color = Color(0xFF1B2A5C))
-                                Text("İşaretlediğin sayfaları art arda gör", style = MaterialTheme.typography.bodySmall, color = Color(0xFF1B2A5C).copy(alpha = 0.8f))
+                                Text("Tekrar et", style = MaterialTheme.typography.titleMedium, color = Color(0xFF121416))
+                                Text("İşaretlediğin sayfaları art arda gör", style = MaterialTheme.typography.bodySmall, color = Color(0xFF121416).copy(alpha = 0.8f))
                             }
                         }
                         Spacer(Modifier.height(12.dp))
@@ -147,7 +147,7 @@ fun FolderScreen(nav: Nav, folderId: String?) {
                 .shadow(14.dp, CircleShape, ambientColor = color, spotColor = color).clip(CircleShape).background(color)
                 .pressable(addPdf),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.Add, "PDF ekle", tint = Color(0xFF1B2A5C), modifier = Modifier.size(26.dp)) }
+        ) { Icon(Icons.Outlined.Add, "PDF ekle", tint = Color(0xFF121416), modifier = Modifier.size(26.dp)) }
     }
 
     com.nusha.okuyucu.ui.yeni.BelgeSecimi(secili, docs.map { it.id }) { id -> lib.docs[id]?.let { actionsFor = it } }

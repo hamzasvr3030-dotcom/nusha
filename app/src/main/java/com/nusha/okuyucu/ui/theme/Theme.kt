@@ -29,18 +29,18 @@ import androidx.compose.ui.unit.sp
 import com.nusha.okuyucu.R
 import com.nusha.okuyucu.data.AppTheme
 
-private fun plex(w: Int) = Font(R.font.ibmplexsans, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-val Plex = FontFamily(plex(400), plex(500), plex(600), plex(700))
-val Zilla = FontFamily(Font(R.font.zillaslab_semibold, FontWeight(400)), Font(R.font.zillaslab_semibold, FontWeight(600)), Font(R.font.zillaslab_bold, FontWeight(700)))
+private fun hanken(k: Int, w: Int) = Font(k, FontWeight(w))
+val Plex = FontFamily(hanken(R.font.hanken_light, 300), hanken(R.font.hanken_regular, 400), hanken(R.font.hanken_medium, 500), hanken(R.font.hanken_semibold, 600), hanken(R.font.hanken_bold, 700))
+val Zilla = Plex
 
 val Inter = Plex
 val Fraunces = Zilla
 val Gelasio = Fraunces
 
-/** Nüsha 3.0: mavi masa, sarı vurgu. */
+/** Gece tasarımı: kömür zemin, tek soluk mavi. */
 object NC {
-    val Paper = Color(0xFF2747AD); val White = Color(0xFFFFFFFF); val Indigo = Color(0xFFFFD84A); val Sky = Color(0xFF9DD3C4); val Ink = Color(0xFF1B2A5C)
-    val Good = Color(0xFF9DD3C4); val Bad = Color(0xFFFFB59C); val Warn = Color(0xFFFFD84A); val Again = Color(0xFFFFB59C); val Hard = Color(0xFFFFD84A); val Easy = Color(0xFF9DD3C4)
+    val Paper = Color(0xFF121416); val White = Color(0xFFE6E8E9); val Indigo = Color(0xFF9DB3D6); val Sky = Color(0xFF94BFAB); val Ink = Color(0xFF121416)
+    val Good = Color(0xFF94BFAB); val Bad = Color(0xFFE08A80); val Warn = Color(0xFF9DB3D6); val Again = Color(0xFFE08A80); val Hard = Color(0xFF9DB3D6); val Easy = Color(0xFF94BFAB)
 }
 
 @Immutable
@@ -60,11 +60,11 @@ val LocalExtra = staticCompositionLocalOf {
 }
 
 private val MasaColors = darkColorScheme(
-    primary = Color(0xFFFFD84A), onPrimary = Color(0xFF1B2A5C), primaryContainer = Color(0xFF3A5BC4), onPrimaryContainer = Color.White,
-    secondary = Color(0xFFC9D4F5), onSecondary = Color(0xFF1B2A5C), secondaryContainer = Color(0xFF3A5BC4), onSecondaryContainer = Color.White, tertiary = Color(0xFF9DD3C4), onTertiary = Color(0xFF1B2A5C),
-    background = Color(0xFF2747AD), onBackground = Color.White, surface = Color(0xFF1B2F78), onSurface = Color.White, surfaceVariant = Color(0xFF2A4191), onSurfaceVariant = Color(0xFFC9D4F5),
-    surfaceContainerLowest = Color(0xFF14245F), surfaceContainerLow = Color(0xFF1B2F78), surfaceContainer = Color(0xFF1B2F78), surfaceContainerHigh = Color(0xFF1B2F78), surfaceContainerHighest = Color(0xFF2A4191),
-    outline = Color(0xFF7C95E0), outlineVariant = Color(0xFF3A5BC4), error = Color(0xFFFFB59C), onError = Color(0xFF1B2A5C),
+    primary = Color(0xFF9DB3D6), onPrimary = Color(0xFF121416), primaryContainer = Color(0xFF2C3034), onPrimaryContainer = Color(0xFFE6E8E9),
+    secondary = Color(0xFF9BA1A5), onSecondary = Color(0xFF121416), secondaryContainer = Color(0xFF2C3034), onSecondaryContainer = Color(0xFFE6E8E9), tertiary = Color(0xFF94BFAB), onTertiary = Color(0xFF121416),
+    background = Color(0xFF121416), onBackground = Color(0xFFE6E8E9), surface = Color(0xFF1D2023), onSurface = Color(0xFFE6E8E9), surfaceVariant = Color(0xFF24282B), onSurfaceVariant = Color(0xFF9BA1A5),
+    surfaceContainerLowest = Color(0xFF0D0F10), surfaceContainerLow = Color(0xFF1D2023), surfaceContainer = Color(0xFF1D2023), surfaceContainerHigh = Color(0xFF1D2023), surfaceContainerHighest = Color(0xFF24282B),
+    outline = Color(0xFF5A6167), outlineVariant = Color(0xFF2C3034), error = Color(0xFFE08A80), onError = Color(0xFF121416),
 )
 
 private fun typography(): Typography {
@@ -98,7 +98,7 @@ val TabularNums = TextStyle(fontFeatureSettings = "tnum")
 @Composable
 fun NushaTheme(content: @Composable () -> Unit) {
     val scheme = MasaColors
-    val extra = Extra(course = Color(0xFFFFD84A), book = Color(0xFF9DD3C4), cardBorder = Color(0x1FFFFFFF), muted = Color(0xFFC9D4F5), subtle = Color(0xFF1B2F78), glass = Color(0xFF1B2F78), shadow = Color(0x66000000), isDark = true)
+    val extra = Extra(course = Color(0xFF9DB3D6), book = Color(0xFF94BFAB), cardBorder = Color(0x1FFFFFFF), muted = Color(0xFF9BA1A5), subtle = Color(0xFF1D2023), glass = Color(0xFF1D2023), shadow = Color(0x66000000), isDark = true)
     CompositionLocalProvider(LocalExtra provides extra) {
         MaterialTheme(colorScheme = scheme, typography = AppTypography) {
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content)

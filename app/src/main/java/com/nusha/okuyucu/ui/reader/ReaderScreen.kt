@@ -656,7 +656,7 @@ private fun Reader(nav: Nav, pdf: PdfDoc, docId: String, startPage: Int?) {
         val sayfaNotu = c.data.notes.firstOrNull { it.page == curPage && it.text.isNotBlank() }
         AnimatedVisibility(chrome && c.inkTool == null && !searchOpen && tts.page < 0 && sayfaNotu != null, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 22.dp, bottom = 104.dp), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {
             sayfaNotu?.let { n -> Column(Modifier.width(200.dp).graphicsLayer { rotationZ = -2f }.background(com.nusha.okuyucu.ui.yeni.Mv.sari).clickable { notePage = curPage; noteAppend = null }.padding(16.dp, 14.dp)) {
-                com.nusha.okuyucu.ui.yeni.Yazi("Notun", 15, Color(0xFF6B5200), true); com.nusha.okuyucu.ui.yeni.Yazi(n.text, 17, com.nusha.okuyucu.ui.yeni.Mv.murekkep, satir = 4) } }
+                com.nusha.okuyucu.ui.yeni.Yazi("Notun", 15, com.nusha.okuyucu.ui.yeni.Mv.soluk, true); com.nusha.okuyucu.ui.yeni.Yazi(n.text, 17, com.nusha.okuyucu.ui.yeni.Mv.murekkep, satir = 4) } }
         }
 
         // ---- Alt çubuk ----
@@ -1008,7 +1008,7 @@ private fun BottomBar(modifier: Modifier, vurgu: () -> Unit, kalem: () -> Unit, 
     Row(modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp).fillMaxWidth().height(68.dp).clip(RoundedCornerShape(16.dp)).background(com.nusha.okuyucu.ui.yeni.Mv.nav), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         listOf(Triple("Vurgula", "M4 20h16M7 15l9 -11 4 4 -9 9H7z", vurgu), Triple("Kalem", "M4 20l1 -5L16 4l4 4L9 19z", kalem), Triple("Karta çevir", "M5 7H15Q16 7 16 8V19Q16 20 15 20H5Q4 20 4 19V8Q4 7 5 7ZM8 7V4h12v13h-4", kart), Triple("Sesli oku", "M4 10v4h4l5 4V6L8 10zM17 9c1.5 2 1.5 4 0 6", ses), Triple("Sor", "M4 5h16v11H11l-5 4v-4H4z", sor)).forEachIndexed { i, (ad, d, f) ->
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(if (i == 0) com.nusha.okuyucu.ui.yeni.Mv.sari else Color.Transparent).clickable(onClickLabel = ad, onClick = f), contentAlignment = Alignment.Center) {
-                com.nusha.okuyucu.ui.yeni.Cizim(24f, 24f, Modifier.width(26.dp), ad) { drawPath(com.nusha.okuyucu.ui.yeni.yol(d), if (i == 0) com.nusha.okuyucu.ui.yeni.Mv.murekkep else Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
+                com.nusha.okuyucu.ui.yeni.Cizim(24f, 24f, Modifier.width(26.dp), ad) { drawPath(com.nusha.okuyucu.ui.yeni.yol(d), if (i == 0) com.nusha.okuyucu.ui.yeni.Mv.zemin else Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
             }
         }
     }

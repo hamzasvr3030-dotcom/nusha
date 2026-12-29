@@ -1,5 +1,5 @@
-- Soru çöz: sorunun fotoğrafını çek, işlem işlem çözülsün; adımları tek tek açarsın
-- Notlardan soru: yazı, fotoğraf ya da belgeden; soru sayısı ve zorluk seçilir. Anahtar yokken internetsiz boşluk doldurma
-- Yanlış defteri: yanlış yaptığın sorunun kendisi saklanır, 1, 3 ve 7 gün sonra şıklarıyla yine sorulur
-- Ses kaydı: ders ekran kapalıyken de kaydedilir; yazıya çevrilir, özetlenir, hocanın vurguladığı yerler ayrılır
-- Bana anlat: konuyu sesli anlat; doğru, eksik ve yanlış yerlerini söyler
+Yeni koyu tasarım
+
+- Tüm ekranlar koyu ve sakin: tek vurgu rengi, parlak paneller ve çizimler yok
+- Masa ve kitaplık yeniden düzenlendi, yazı tipi değişti
+- Widget'lar da koyu

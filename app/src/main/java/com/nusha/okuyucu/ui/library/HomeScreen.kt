@@ -306,17 +306,15 @@ private fun PomodoroBanner() {
 private fun ContinueCard(lib: LibraryState, d: DocEntry, modifier: Modifier, onClick: () -> Unit) {
     val colors by produceState<Pair<Color, Color>?>(null, d.id) { value = CoverCache.colors(d.id) }
     val st = lib.state(d.id)
-    val base = colors?.first ?: Color(0xFF1C4A3F)
-    val accent = colors?.second ?: Color(0xFF2F7F6A)
-    val bg = Brush.linearGradient(listOf(lerpDark(base, 0.15f), lerpDark(accent, 0.45f)))
+    val base = colors?.first ?: Color(0xFF1D2023)
+    val accent = colors?.second ?: Color(0xFF24282B)
+    val bg = MaterialTheme.colorScheme.surface
     val total = d.pageCount.coerceAtLeast(1)
     Box(
         modifier.fillMaxWidth().pressable(onClick)
-            .shadow(22.dp, RoundedCornerShape(28.dp), ambientColor = base, spotColor = base)
             .clip(RoundedCornerShape(28.dp)).background(bg),
     ) {
         // dekoratif ışık
-        Box(Modifier.matchParentSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), radius = 700f)))
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             CoverImage(
                 d.id, d.title,
