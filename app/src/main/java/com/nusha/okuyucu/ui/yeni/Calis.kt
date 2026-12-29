@@ -93,9 +93,10 @@ private fun Oturum(nav: Nav, kartlar: List<FlashCard>, formuller: List<Formul>, 
         else if (ad != null) Dugme("Bitir", Modifier.fillMaxWidth()) { nav.pop() }
         if (ad == null) { Spacer(Modifier.height(24.dp)); val y = Study.dueWrongs(lib)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SatirKart("Bana anlat", "Konuyu sesli anlat, eksiğini söylesin") { nav.push(Screen.Anlat()) }
                 SatirKart("Formüller", "Derslerin temel bağıntıları") { nav.push(Screen.Formul) }
                 SatirKart("Tüm kartlar", "Düzenle, seç, sil", sag = "${lib.cards.size}") { nav.push(Screen.Cards(emptyList(), "Tüm kartlar")) }
-                SatirKart("Yanlış defteri", if (y.isEmpty()) "Bugün soru yok" else "Bugün ${y.size} soru", sag = "${lib.wrongs.size}") { nav.push(Screen.WrongBook) }
+                val ys = y.size + Yanlislar.bugunku(Ek.yanlis).size; SatirKart("Yanlış defteri", if (ys == 0) "Bugün soru yok" else "Bugün $ys soru", sag = "${lib.wrongs.size + Ek.yanlis.size}") { nav.push(Screen.WrongBook) }
                 SatirKart("İşaretli sayfalar", "Çıkmış soru, önemli, formül") { nav.push(Screen.Review(lib.libraryDocs().map { it.id }, "Tüm belgeler", setOf("cikmis", "sinav", "onemli", "formul"))) }
                 SatirKart("Kelimelerim", "Çevirilerden kaydettiklerin", sag = "${lib.words.size}") { nav.push(Screen.Words) } } }
     }
@@ -183,7 +184,7 @@ fun SorEkrani(nav: Nav, docId: String?) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { val son = l.lastOrNull { it.cevap != null }
             Dugme("Karta çevir", Modifier.weight(1f), Mv.nav, Color.White, 52) { if (son == null) App.toast("Önce bir soru sor") else kart = son }
-            Dugme("Test yap", Modifier.weight(1f), Mv.nav, Color.White, 52) { val b = d ?: return@Dugme; if (!Yapay.acik) App.toast("Belgeden test için Gemini anahtarı gerekir") else if (is_ == null) { is_ = "10 soru yazılıyor"; kapsam.launch { runCatching { Yapay.test(listOf(b), 10) }.onSuccess { q -> val t = Test(Store.newId(), b.title, System.currentTimeMillis(), q); Ek.testEkle(t); nav.push(Screen.Deneme(t.id)) }.onFailure { App.toast((it as? Yapay.Hata)?.message ?: "Test hazırlanamadı") }; is_ = null } } }
+            Dugme("Test yap", Modifier.weight(1f), Mv.nav, Color.White, 52) { val b = d ?: return@Dugme; if (is_ == null) { is_ = "10 soru yazılıyor"; kapsam.launch { runCatching { if (Yapay.acik) Yapay.test(listOf(b), 10) else boslukTesti(listOf(b), 10) }.onSuccess { q -> val t = Test(Store.newId(), b.title, System.currentTimeMillis(), q); Ek.testEkle(t); nav.push(Screen.Deneme(t.id)) }.onFailure { App.toast((it as? Yapay.Hata)?.message ?: "Test hazırlanamadı") }; is_ = null } } }
             Dugme("Özetle", Modifier.weight(1f), Mv.nav, Color.White, 52) { if (!Yapay.acik) App.toast("Özet için Gemini anahtarı gerekir") else yap("Özetleniyor", "Kaldığım yeri özetle") { Yapay.ozet(it) } } }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {

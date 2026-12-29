@@ -22,7 +22,8 @@ object AudioNotes {
         private set
     var recDoc by mutableStateOf<String?>(null)
         private set
-    private var startedAt = 0L
+    var startedAt = 0L; private set
+    private var ad = ""
     var elapsed by mutableLongStateOf(0L)
     private var recorder: MediaRecorder? = null
     private var player: MediaPlayer? = null
@@ -35,7 +36,7 @@ object AudioNotes {
     /** Kayıt sürüyorsa (kayıt kimliği, kaydın o anı). */
     fun current(docId: String): Pair<String, Long>? = recId?.takeIf { recDoc == docId }?.let { it to (System.currentTimeMillis() - startedAt) }
 
-    fun start(c: Context, docId: String): Boolean {
+    fun start(c: Context, docId: String, baslik: String = ""): Boolean {
         if (recId != null) return false
         val id = Store.newId()
         return runCatching {
@@ -46,7 +47,8 @@ object AudioNotes {
             r.setAudioEncodingBitRate(64_000); r.setAudioSamplingRate(32_000)
             r.setOutputFile(file(c, id).absolutePath)
             r.prepare(); r.start()
-            recorder = r; recId = id; recDoc = docId; startedAt = System.currentTimeMillis(); elapsed = 0
+            recorder = r; recId = id; recDoc = docId; startedAt = System.currentTimeMillis(); elapsed = 0; ad = baslik
+            KayitServisi.basla(c)
             true
         }.getOrElse { recorder?.release(); recorder = null; false }
     }
@@ -55,10 +57,10 @@ object AudioNotes {
         val id = recId ?: return
         val doc = recDoc ?: return
         runCatching { recorder?.stop() }
-        recorder?.release(); recorder = null
+        recorder?.release(); recorder = null; KayitServisi.bitir(c)
         val dur = System.currentTimeMillis() - startedAt
         recId = null; recDoc = null
-        val title = (App.store.state.value.docs[doc]?.title ?: "Ders") + " · " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale("tr")).format(java.util.Date(startedAt))
+        val title = (ad.ifBlank { App.store.state.value.docs[doc]?.title ?: "Ders" }) + " · " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale("tr")).format(java.util.Date(startedAt))
         App.store.update { it.copy(recordings = it.recordings + Recording(id, doc, startedAt, dur, title)) }
         App.toast("Ders kaydı kaydedildi · ${fmt(dur)}")
     }
@@ -78,7 +80,7 @@ object AudioNotes {
     fun stopPlay() { runCatching { player?.stop() }; player?.release(); player = null; playing = null }
 
     fun delete(c: Context, id: String) {
-        file(c, id).delete()
+        file(c, id).delete(); com.nusha.okuyucu.data.Ek.sesYaz(id, null)
         App.store.update { s ->
             s.copy(recordings = s.recordings.filterNot { it.id == id },
                 data = s.data.mapValues { (_, d) -> d.copy(notes = d.notes.map { if (it.recId == id) it.copy(recId = null, recMs = 0) else it }, ink = d.ink.map { if (it.recId == id) it.copy(recId = null, recMs = 0) else it }) })

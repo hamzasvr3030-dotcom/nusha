@@ -66,6 +66,16 @@ object Ek {
     /** belge → (silindiği an, geçmişi de silinsin mi) */
     var cop by mutableStateOf<Map<String, Pair<Long, Boolean>>>(emptyMap()); private set
     var parca by mutableStateOf<List<Parca>>(emptyList()); private set
+    var yanlis by mutableStateOf<List<YanlisSoru>>(emptyList()); private set
+    var sesNot by mutableStateOf<Map<String, SesNot>>(emptyMap()); private set
+    var cozumler by mutableStateOf<List<Cozum>>(emptyList()); private set
+    var anlatimlar by mutableStateOf<List<Anlatim>>(emptyList()); private set
+    fun yanlisYaz(f: (List<YanlisSoru>) -> List<YanlisSoru>) { yanlis = f(yanlis); yaz() }
+    fun yanlisSil(ids: Set<String>) { val l = yanlis.filter { it.id in ids }; if (l.isEmpty()) return; yanlis = yanlis.filter { it.id !in ids }; parcaAt(l.map { Parca(Store.newId(), "Yanlış: ${it.soru.soru.take(80)}", System.currentTimeMillis(), JSONObject().put("yanlisSoru", Yanlislar.json(it)).toString()) }) }
+    fun sesYaz(id: String, n: SesNot?) { sesNot = if (n == null) sesNot - id else sesNot + (id to n); yaz() }
+    fun cozumEkle(c: Cozum) { cozumler = (listOf(c) + cozumler.filter { it.id != c.id }).take(100); yaz() }
+    fun cozumSil(ids: Set<String>): () -> Unit { val e = cozumler; cozumler = e.filter { it.id !in ids }; yaz(); return { cozumler = e; yaz() } }
+    fun anlatimEkle(a: Anlatim) { anlatimlar = (listOf(a) + anlatimlar).take(100); yaz() }
     fun parcaAt(p: List<Parca>) { parca = p + parca; yaz() }
     fun parcaCikar(ids: Set<String>) { parca = parca.filter { it.id !in ids }; yaz() }
     val copSayi get() = cop.size + parca.size
@@ -77,8 +87,8 @@ object Ek {
     fun init(ctx: Context) { dosya = File(ctx.filesDir, "ek.json"); runCatching { if (dosya.exists()) oku(JSONObject(dosya.readText())) } }
     fun json(): JSONObject = JSONObject().put("formul", JSONArray(formuller.map { JSONObject().put("id", it.id).put("d", it.ders).put("a", it.ad).put("y", it.yazi).put("n", it.not) })).put("gizli", JSONArray(gizliFormul.toList()))
         .put("test", JSONArray(testler.map { t -> JSONObject().put("id", t.id).put("ad", t.ad).put("at", t.at).put("p", t.puan).put("s", JSONArray(t.sorular.map(::soruJson))) }))
-        .put("cop", JSONObject().apply { cop.forEach { (k, v) -> put(k, JSONArray().put(v.first).put(v.second)) } }).put("parca", JSONArray(parca.map { JSONObject().put("id", it.id).put("ad", it.ad).put("at", it.at).put("j", it.json) })).put("tg", tahtaGun).put("ts", tahtaSayi).put("fg", formulGun)
-    private fun soruJson(s: Soru) = JSONObject().put("q", s.soru).put("o", JSONArray(s.sik)).put("c", s.dogru).put("w", s.neden).put("p", s.sayfa).put("doc", s.docId)
+        .put("cop", JSONObject().apply { cop.forEach { (k, v) -> put(k, JSONArray().put(v.first).put(v.second)) } }).put("parca", JSONArray(parca.map { JSONObject().put("id", it.id).put("ad", it.ad).put("at", it.at).put("j", it.json) })).put("yanlis", JSONArray(yanlis.map(Yanlislar::json))).put("ses", JSONArray(sesNot.values.map(OgrenJson::ses))).put("cozum", JSONArray(cozumler.map(OgrenJson::cozum))).put("anlat", JSONArray(anlatimlar.map(OgrenJson::anlatim))).put("tg", tahtaGun).put("ts", tahtaSayi).put("fg", formulGun)
+    fun soruJson(s: Soru) = JSONObject().put("q", s.soru).put("o", JSONArray(s.sik)).put("c", s.dogru).put("w", s.neden).put("p", s.sayfa).put("doc", s.docId)
     private fun JSONArray?.n() = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
     fun oku(o: JSONObject) {
         formuller = o.optJSONArray("formul").n().map { Formul(it.getString("id"), it.optString("d"), it.optString("a"), it.optString("y"), it.optString("n")) }
@@ -86,11 +96,12 @@ object Ek {
         testler = o.optJSONArray("test").n().map { t -> Test(t.getString("id"), t.optString("ad"), t.optLong("at"), t.optJSONArray("s").n().map { s -> soru(s, s.optString("doc")) }, t.optInt("p", -1)) }
         cop = o.optJSONObject("cop")?.let { c -> c.keys().asSequence().associateWith { k -> c.getJSONArray(k).let { it.getLong(0) to it.optBoolean(1) } } } ?: emptyMap()
         parca = o.optJSONArray("parca").n().map { Parca(it.getString("id"), it.optString("ad"), it.optLong("at"), it.optString("j")) }.filter { it.at > System.currentTimeMillis() - 30L * 86_400_000 }
+        yanlis = o.optJSONArray("yanlis").n().map(Yanlislar::oku); sesNot = o.optJSONArray("ses").n().map { OgrenJson.ses(it) }.associateBy { it.id }; cozumler = o.optJSONArray("cozum").n().map { OgrenJson.cozum(it) }; anlatimlar = o.optJSONArray("anlat").n().map { OgrenJson.anlatim(it) }
         tahtaGun = o.optString("tg"); tahtaSayi = if (tahtaGun == LocalDate.now().toString()) o.optInt("ts") else 0; formulGun = o.optString("fg")
     }
     fun soru(s: JSONObject, doc: String): Soru { val a = s.optJSONArray("o") ?: JSONArray(); return Soru(s.optString("q"), (0 until a.length()).map { a.optString(it) }, s.optInt("c"), s.optString("w"), s.optInt("p", -1), doc) }
     private fun yaz() { if (::dosya.isInitialized) runCatching { val t = File(dosya.parentFile, "ek.tmp"); t.writeText(json().toString()); if (!t.renameTo(dosya)) { dosya.delete(); t.renameTo(dosya) } } }
-    fun birlestir(o: JSONObject) { val f = formuller; val g = gizliFormul; val t = testler; val c = cop; val pr = parca; val tg = tahtaGun; val ts = tahtaSayi; val fg = formulGun; oku(o); formuller = (f + formuller).distinctBy { it.id }; gizliFormul = g; testler = (t + testler).distinctBy { it.id }.take(20); cop = c; parca = (pr + parca).distinctBy { it.id }; tahtaGun = tg; tahtaSayi = ts; formulGun = fg; yaz() }
+    fun birlestir(o: JSONObject) { val f = formuller; val g = gizliFormul; val t = testler; val c = cop; val pr = parca; val tg = tahtaGun; val ts = tahtaSayi; val fg = formulGun; val yy = yanlis; val sn = sesNot; val cz = cozumler; val an = anlatimlar; oku(o); yanlis = (yy + yanlis).distinctBy { it.soru.soru }; sesNot = sesNot + sn; cozumler = (cz + cozumler).distinctBy { it.id }; anlatimlar = (an + anlatimlar).distinctBy { it.id }; formuller = (f + formuller).distinctBy { it.id }; gizliFormul = g; testler = (t + testler).distinctBy { it.id }.take(20); cop = c; parca = (pr + parca).distinctBy { it.id }; tahtaGun = tg; tahtaSayi = ts; formulGun = fg; yaz() }
     fun formulEkle(f: Formul) { formuller = listOf(f) + formuller.filter { it.id != f.id }; yaz() }
     fun formulSil(ids: Set<String>): () -> Unit { val e = formuller; val g = gizliFormul; formuller = e.filter { it.id !in ids }; gizliFormul = g + ids.filter { it.startsWith("h-") }; yaz(); return { formuller = e; gizliFormul = g; yaz() } }
     fun testEkle(t: Test) { testler = (listOf(t) + testler.filter { it.id != t.id }).take(20); yaz() }
@@ -143,18 +154,37 @@ object Yapay {
     private fun anahtar(): String? = runCatching { val b = Base64.decode(sp.getString("k", null) ?: return null, Base64.NO_WRAP); val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, gizli(), GCMParameterSpec(128, b, 0, 12)); String(c.doFinal(b, 12, b.size - 12)) }.getOrNull()
 
     class Hata(m: String) : Exception(m)
-    private suspend fun iste(istem: String, resim: ByteArray? = null): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun iste(istem: String, resim: ByteArray?): JSONObject = iste(istem, listOfNotNull(resim?.let { "image/jpeg" to it }))
+    /** ekler: (tür, içerik) olarak doğrudan; dosya: (tür, adres) olarak önceden yüklenmiş. */
+    suspend fun iste(istem: String, ekler: List<Pair<String, ByteArray>> = emptyList(), dosya: Pair<String, String>? = null): JSONObject = withContext(Dispatchers.IO) {
         val k = anahtar() ?: throw Hata("Gemini anahtarı yok. Ayarlar'dan ekle.")
-        val parts = JSONArray(); if (resim != null) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", Base64.encodeToString(resim, Base64.NO_WRAP)))); parts.put(JSONObject().put("text", istem))
+        val parts = JSONArray(); ekler.forEach { (t, b) -> parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", t).put("data", Base64.encodeToString(b, Base64.NO_WRAP)))) }; dosya?.let { (t, u) -> parts.put(JSONObject().put("file_data", JSONObject().put("mime_type", t).put("file_uri", u))) }; parts.put(JSONObject().put("text", istem))
         val g = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts))).put("generationConfig", JSONObject().put("responseMimeType", "application/json"))
         val c = URL("https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent").openConnection() as HttpURLConnection
         try {
-            c.requestMethod = "POST"; c.connectTimeout = 15_000; c.readTimeout = 90_000; c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", k)
+            c.requestMethod = "POST"; c.connectTimeout = 15_000; c.readTimeout = if (dosya != null) 420_000 else 120_000; c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", k)
             c.outputStream.use { it.write(g.toString().toByteArray()) }
             when (val s = c.responseCode) { 200 -> {}; 400, 401, 403 -> throw Hata("Gemini anahtarı kabul edilmedi"); 429 -> throw Hata("Gemini kotası doldu, biraz sonra dene"); else -> throw Hata("Gemini yanıt vermedi ($s)") }
             coz(c.inputStream.bufferedReader().readText())
         } catch (e: java.io.IOException) { throw Hata("İnternete bağlanılamadı") } finally { c.disconnect() }
     }
+    /** Uzun ses kaydı isteğe sığmaz: önce Google'ın geçici deposuna yüklenir. (ad, adres) döner. */
+    suspend fun yukle(f: File, tur: String): Pair<String, String> = withContext(Dispatchers.IO) {
+        val k = anahtar() ?: throw Hata("Gemini anahtarı yok. Ayarlar'dan ekle.")
+        fun ac(u: String, y: String) = (URL(u).openConnection() as HttpURLConnection).apply { requestMethod = y; connectTimeout = 15_000; readTimeout = 180_000; setRequestProperty("x-goog-api-key", k) }
+        try {
+            val a = ac("https://generativelanguage.googleapis.com/upload/v1beta/files", "POST").apply { doOutput = true; setRequestProperty("X-Goog-Upload-Protocol", "resumable"); setRequestProperty("X-Goog-Upload-Command", "start"); setRequestProperty("X-Goog-Upload-Header-Content-Length", "${f.length()}"); setRequestProperty("X-Goog-Upload-Header-Content-Type", tur); setRequestProperty("Content-Type", "application/json") }
+            a.outputStream.use { it.write("{\"file\":{\"display_name\":\"ders\"}}".toByteArray()) }
+            if (a.responseCode in listOf(400, 401, 403)) throw Hata("Gemini anahtarı kabul edilmedi"); val u = a.getHeaderField("X-Goog-Upload-URL") ?: throw Hata("Kayıt yüklenemedi (${a.responseCode})"); a.disconnect()
+            val b = ac(u, "POST").apply { doOutput = true; setFixedLengthStreamingMode(f.length()); setRequestProperty("X-Goog-Upload-Offset", "0"); setRequestProperty("X-Goog-Upload-Command", "upload, finalize") }
+            b.outputStream.use { o -> f.inputStream().use { it.copyTo(o) } }; if (b.responseCode != 200) throw Hata("Kayıt yüklenemedi (${b.responseCode})")
+            var o = JSONObject(b.inputStream.bufferedReader().readText()).getJSONObject("file"); b.disconnect(); val ad = o.getString("name"); var n = 0
+            while (o.optString("state") == "PROCESSING" && n++ < 60) { kotlinx.coroutines.delay(3000); val c = ac("https://generativelanguage.googleapis.com/v1beta/$ad", "GET"); o = JSONObject(c.inputStream.bufferedReader().readText()); c.disconnect() }
+            if (o.optString("state") != "ACTIVE") throw Hata("Kayıt işlenemedi"); ad to o.getString("uri")
+        } catch (e: java.io.IOException) { throw Hata("İnternete bağlanılamadı") }
+    }
+    suspend fun dosyaSil(ad: String) { withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { runCatching { val c = URL("https://generativelanguage.googleapis.com/v1beta/$ad").openConnection() as HttpURLConnection; c.requestMethod = "DELETE"; c.setRequestProperty("x-goog-api-key", anahtar()); c.connectTimeout = 10_000; c.readTimeout = 10_000; c.responseCode; c.disconnect() } } }
+
     /** Yanıtın içindeki JSON'u ayıklar; düşünme parçaları atlanır. */
     fun coz(yanit: String): JSONObject {
         val p = JSONObject(yanit).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: throw Hata("Gemini boş yanıt verdi")
@@ -170,7 +200,7 @@ object Yapay {
         val k = sade(soru).split(Regex("[^a-z0-9]+")).filter { it.length > 2 }.map { it.take(6) }.distinct(); if (k.isEmpty()) return emptyList(); val sd = s.map(::sade); val ag = k.associateWith { w -> val c = sd.count { w in it }; if (c == 0) 0.0 else Math.log(1.0 + s.size.toDouble() / c) }
         return sd.mapIndexed { i, t -> i to k.sumOf { w -> if (w in t) ag.getValue(w) * (1 + minOf(4, t.split(w).size - 2) * .15) else 0.0 } }.filter { it.second > 0 }.sortedByDescending { it.second }.take(n).map { it.first }
     }
-    private fun baglam(s: List<String>, p: List<Int>, sinir: Int): String = buildString { p.sorted().forEach { i -> if (length < sinir) append("[Sayfa ${i + 1}]\n${s[i].take(sinir / 3)}\n\n") } }
+    fun baglam(s: List<String>, p: List<Int>, sinir: Int): String = buildString { p.sorted().forEach { i -> if (length < sinir) append("[Sayfa ${i + 1}]\n${s[i].take(sinir / 3)}\n\n") } }
 
     suspend fun sor(id: String, soru: String): Cevap {
         val s = sayfalar(id); if (s.all { it.isBlank() }) throw Hata("Bu belge taranmış, yazısı yok. Okuyucuda önce metin tanımayı çalıştır.")
@@ -183,10 +213,10 @@ object Yapay {
     suspend fun ozet(id: String): Cevap { val s = sayfalar(id); val n = App.store.state.value.state(id).page; val p = (n - 4..n + 4).filter { it in s.indices }; val o = iste("Aşağıdaki sayfaları Türkçe, en çok 6 kısa cümleyle özetle. JSON: {\"cevap\": string, \"formul\": en önemli formül ya da boş}\n\n" + baglam(s, p, 24_000)); return Cevap(o.optString("cevap"), o.optString("formul"), n) }
 
     /** Belgelerden çoktan seçmeli deneme üretir; bozuk soru elenir. */
-    suspend fun test(docs: List<DocEntry>, n: Int): List<Soru> {
+    suspend fun test(docs: List<DocEntry>, n: Int, zor: String = "üniversite"): List<Soru> {
         val d = docs.map { it to sayfalar(it.id) }.filter { (_, s) -> s.any { it.length > 200 } }; if (d.isEmpty()) throw Hata("Bu derste yazısı okunabilen belge yok")
         return d.shuffled().take(3).flatMap { (doc, s) -> val dolu = s.indices.filter { s[it].length > 200 }; val sec = dolu.shuffled().take(10); val adet = (n + minOf(3, d.size) - 1) / minOf(3, d.size)
-            val o = iste("Aşağıdaki ders sayfalarından $adet adet Türkçe, 4 şıklı, üniversite düzeyinde soru yaz. Yalnızca sayfalardaki bilgiyi kullan, hesap sorusunda sonucu iki kez denetle. JSON: {\"sorular\":[{\"q\":soru,\"o\":[4 şık],\"c\":doğru şıkkın sırası (0-3),\"w\":tek cümle açıklama,\"p\":sayfa numarası}]}\n\n" + baglam(s, sec, 30_000))
+            val o = iste("Aşağıdaki ders sayfalarından $adet adet Türkçe, 4 şıklı, $zor düzeyinde soru yaz. Yalnızca sayfalardaki bilgiyi kullan, hesap sorusunda sonucu iki kez denetle. JSON: {\"sorular\":[{\"q\":soru,\"o\":[4 şık],\"c\":doğru şıkkın sırası (0-3),\"w\":tek cümle açıklama,\"p\":sayfa numarası}]}\n\n" + baglam(s, sec, 30_000))
             sorular(o, doc.id) }.shuffled().take(n).ifEmpty { throw Hata("Soru üretilemedi, bir daha dene") }
     }
     fun sorular(o: JSONObject, doc: String): List<Soru> { val a = o.optJSONArray("sorular") ?: return emptyList(); return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { Ek.soru(it, doc) }.map { it.copy(sayfa = it.sayfa - 1) }.filter { it.soru.isNotBlank() && it.sik.size == 4 && it.dogru in 0..3 && it.sik.none(String::isBlank) } }

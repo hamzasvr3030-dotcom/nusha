@@ -145,7 +145,12 @@ fun AppRoot(
                     is Screen.Mock -> com.nusha.okuyucu.ui.studio.MockScreen(nav, screen.items, screen.minutes, screen.title, screen.wrong)
                     Screen.WrongBook -> com.nusha.okuyucu.ui.yeni.YanlisEkrani(nav)
                     is Screen.Session -> com.nusha.okuyucu.ui.yeni.OturumEkrani(nav, screen.ids, screen.title)
-                    Screen.Recordings -> com.nusha.okuyucu.ui.studio.RecordingsScreen(nav)
+                    Screen.Recordings -> com.nusha.okuyucu.ui.yeni.SesEkrani(nav)
+                    Screen.Cozum -> com.nusha.okuyucu.ui.yeni.CozumEkrani(nav)
+                    is Screen.CozumGor -> com.nusha.okuyucu.ui.yeni.CozumGorEkrani(nav, screen.id)
+                    is Screen.Anlat -> com.nusha.okuyucu.ui.yeni.AnlatEkrani(nav, screen.docId)
+                    is Screen.SesNotu -> com.nusha.okuyucu.ui.yeni.SesNotuEkrani(nav, screen.id)
+                    is Screen.SoruYap -> com.nusha.okuyucu.ui.yeni.SoruYapEkrani(nav, screen.yazi, screen.ad)
                 }
             }
         }

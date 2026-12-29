@@ -30,6 +30,12 @@ sealed interface Screen {
     data object Cop : Screen
     data object AyarDetay : Screen
     data class Deneme(val testId: String) : Screen
+    // 3.1
+    data object Cozum : Screen
+    data class CozumGor(val id: String) : Screen
+    data class Anlat(val docId: String? = null) : Screen
+    data class SesNotu(val id: String) : Screen
+    data class SoruYap(val yazi: String = "", val ad: String = "") : Screen
 }
 
 class Nav {

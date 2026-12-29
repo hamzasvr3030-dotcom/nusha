@@ -1,9 +1,5 @@
-- Baştan çizilen arayüz: Masa, Sor, Tekrar, Sınav
-- Sınav modu: günde kaç sayfa, hangi gün deneme
-- Deneme: ders notlarından (Gemini), formüllerden ya da çıkmış sorulardan
-- Tahtayı çek: köşeleri düzeltir, yazıyı okur, dersin klasörüne koyar
-- Formüller: hazır bağıntılar, kendi formüllerin, birim çevirici, her gün 3 formül
-- Belgeye sor: yanıtı sayfasıyla gösterir
-- Çoklu seçme ve 30 günlük çöp kutusu
-- Dört widget, açılış animasyonu, hareketi kapatma
-- Notların, çizimlerin, kartların ve belgelerin aynen durur
+- Soru çöz: sorunun fotoğrafını çek, işlem işlem çözülsün; adımları tek tek açarsın
+- Notlardan soru: yazı, fotoğraf ya da belgeden; soru sayısı ve zorluk seçilir. Anahtar yokken internetsiz boşluk doldurma
+- Yanlış defteri: yanlış yaptığın sorunun kendisi saklanır, 1, 3 ve 7 gün sonra şıklarıyla yine sorulur
+- Ses kaydı: ders ekran kapalıyken de kaydedilir; yazıya çevrilir, özetlenir, hocanın vurguladığı yerler ayrılır
+- Bana anlat: konuyu sesli anlat; doğru, eksik ve yanlış yerlerini söyler

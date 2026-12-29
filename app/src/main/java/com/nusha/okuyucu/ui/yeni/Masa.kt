@@ -72,7 +72,7 @@ fun MasaEkrani(nav: Nav) {
     val son = remember(lib) { lib.libraryDocs().filter { lib.state(it.id).lastOpened > 0 }.maxByOrNull { lib.state(it.id).lastOpened } }
     val gruplar = remember(lib, ayar) { bugunkuKartlar(lib, ayar).groupBy { kartDersi(lib, it) }.entries.sortedByDescending { it.value.size } }
     Sayfa("Masam", sag = { Box { IkonDugme(Icons.Rounded.Add, "Ekle", Mv.sari, Mv.murekkep, 50, 12) { ekle = true }
-        DropdownMenu(ekle, { ekle = false }) { listOf("PDF ekle" to { pdf() }, "Tahtayı çek" to { nav.push(Screen.Tahta) }, "Yeni ders" to { ders = true }, "Sınav ekle" to { sinav = true }).forEach { (a, f) -> DropdownMenuItem({ Yazi(a, 17) }, { ekle = false; f() }) } } } }) {
+        DropdownMenu(ekle, { ekle = false }) { listOf("PDF ekle" to { pdf() }, "Soru çöz" to { nav.push(Screen.Cozum) }, "Ses kaydı" to { nav.push(Screen.Recordings) }, "Tahtayı çek" to { nav.push(Screen.Tahta) }, "Yeni ders" to { ders = true }, "Sınav ekle" to { sinav = true }).forEach { (a, f) -> DropdownMenuItem({ Yazi(a, 17) }, { ekle = false; f() }) } } } }) {
         Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 26.dp).gir()) {
             Box(Modifier.matchParentSize().padding(start = 22.dp, end = 10.dp).rotate(4f).background(Mv.buz)); Box(Modifier.matchParentSize().padding(end = 14.dp).rotate(-3f).background(Mv.buzAcik))
             if (son == null) Kagit(Modifier.padding(horizontal = 12.dp).heightIn(min = 300.dp), ic = 24, tikla = pdf) { Yazi("Masan boş", 16, Mv.soluk, true); Baslik("İlk belgeni ekle", boy = 29, renk = Mv.murekkep); Spacer(Modifier.height(14.dp)); KagitYigini(Modifier.width(120.dp)); Spacer(Modifier.height(14.dp)); Yazi("Dokun, bir PDF seç. Notların, kartların ve çizimlerin burada birikir.", 17, Mv.murekkep) }
@@ -96,6 +96,7 @@ fun MasaEkrani(nav: Nav) {
             repeat((3 - gruplar.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) } }
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Dugme("Tahtayı çek", Modifier.weight(1f), Mv.nav, Color.White) { nav.push(Screen.Tahta) }; Dugme("Formüller", Modifier.weight(1f), Mv.nav, Color.White) { nav.push(Screen.Formul) } }
+        Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Dugme("Soru çöz", Modifier.weight(1f), Mv.nav, Color.White) { nav.push(Screen.Cozum) }; Dugme("Ses kaydı", Modifier.weight(1f), Mv.nav, Color.White) { nav.push(Screen.Recordings) } }
         Spacer(Modifier.height(12.dp)); Pomodoro()
     }
     if (ders) TextInputDialog("Yeni ders", label = "Ders adı", confirm = "Oluştur", onDismiss = { ders = false }) { App.store.addFolder(it); ders = false }

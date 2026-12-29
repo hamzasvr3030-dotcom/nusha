@@ -25,7 +25,7 @@ class ReviewWidget : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val s = App.store.state.value
             val due = com.nusha.okuyucu.ui.yeni.bugunkuKartlar(s, App.settings.value).size
-            val wrong = Study.dueWrongs(s).size
+            val wrong = Study.dueWrongs(s).size + com.nusha.okuyucu.data.Yanlislar.bugunku(com.nusha.okuyucu.data.Ek.yanlis).size
             val sub = if (due > 0) "kart bekliyor" else if (wrong > 0) "kart, $wrong yanlış var" else "Bugün bitti"
             val key = "$due|$sub"
             if (!force && key == last) return
