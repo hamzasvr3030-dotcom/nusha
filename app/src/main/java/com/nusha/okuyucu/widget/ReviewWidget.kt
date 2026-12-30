@@ -48,7 +48,7 @@ class BugunWidget : AppWidgetProvider() {
         val m = AppWidgetManager.getInstance(context); val ids = m.getAppWidgetIds(ComponentName(context, BugunWidget::class.java)); if (ids.isEmpty()) return
         val s = App.store.state.value; val g = (6 downTo 0).map { s.days[java.time.LocalDate.now().minusDays(it.toLong()).toString()]?.seconds ?: 0L }; val enCok = g.max().coerceAtLeast(1)
         val b = android.graphics.Bitmap.createBitmap(360, 192, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b); val p = android.graphics.Paint().apply { isAntiAlias = true }
-        g.forEachIndexed { i, x -> val h = 10f + 182f * x / enCok; p.color = if (i == 6) 0xFF9DB3D6.toInt() else 0xFF4A5055.toInt(); c.drawRoundRect(i * 53f, 192 - h, i * 53f + 36, 192f, 8f, 8f, p) }
+        g.forEachIndexed { i, x -> val h = 10f + 182f * x / enCok; p.color = if (i == 6) 0xFF2A3034.toInt() else 0xFF98A2A7.toInt(); c.drawRoundRect(i * 53f, 192 - h, i * 53f + 36, 192f, 8f, 8f, p) }
         val v = RemoteViews(context.packageName, R.layout.widget_bugun); v.setImageViewBitmap(R.id.wb_img, b); v.setTextViewText(R.id.wb_sub, if (g.last() < 60) "Henüz okumadın" else "${g.last() / 60} dk okudun")
         v.setOnClickPendingIntent(R.id.wb_root, PendingIntent.getActivity(context, 8, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)); m.updateAppWidget(ids, v)
     } }

@@ -1,5 +1,5 @@
-Yeni koyu tasarım
+Yeni gri tasarım
 
-- Tüm ekranlar koyu ve sakin: tek vurgu rengi, parlak paneller ve çizimler yok
-- Masa ve kitaplık yeniden düzenlendi, yazı tipi değişti
-- Widget'lar da koyu
+- Koyu zemin gitti: açık gri zemin, açık karolar, tek koyu panel
+- Çöp kutusunda silinenlerin adı artık okunuyor
+- Alt menü ve widget'lar da gri

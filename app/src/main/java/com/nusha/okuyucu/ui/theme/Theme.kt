@@ -7,7 +7,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -30,7 +29,7 @@ import com.nusha.okuyucu.R
 import com.nusha.okuyucu.data.AppTheme
 
 private fun hanken(k: Int, w: Int) = Font(k, FontWeight(w))
-val Plex = FontFamily(hanken(R.font.hanken_light, 300), hanken(R.font.hanken_regular, 400), hanken(R.font.hanken_medium, 500), hanken(R.font.hanken_semibold, 600), hanken(R.font.hanken_bold, 700))
+val Plex = FontFamily(hanken(R.font.onest_regular, 400), hanken(R.font.onest_medium, 500), hanken(R.font.onest_semibold, 600), hanken(R.font.onest_bold, 700))
 val Zilla = Plex
 
 val Inter = Plex
@@ -39,8 +38,8 @@ val Gelasio = Fraunces
 
 /** Gece tasarımı: kömür zemin, tek soluk mavi. */
 object NC {
-    val Paper = Color(0xFF121416); val White = Color(0xFFE6E8E9); val Indigo = Color(0xFF9DB3D6); val Sky = Color(0xFF94BFAB); val Ink = Color(0xFF121416)
-    val Good = Color(0xFF94BFAB); val Bad = Color(0xFFE08A80); val Warn = Color(0xFF9DB3D6); val Again = Color(0xFFE08A80); val Hard = Color(0xFF9DB3D6); val Easy = Color(0xFF94BFAB)
+    val Paper = Color(0xFFD9DDDE); val White = Color(0xFF1E2326); val Indigo = Color(0xFF2A3034); val Sky = Color(0xFF3B6B58); val Ink = Color(0xFFD9DDDE)
+    val Good = Color(0xFF3B6B58); val Bad = Color(0xFFA3392C); val Warn = Color(0xFF2A3034); val Again = Color(0xFFA3392C); val Hard = Color(0xFF2A3034); val Easy = Color(0xFF3B6B58)
 }
 
 @Immutable
@@ -59,12 +58,12 @@ val LocalExtra = staticCompositionLocalOf {
     Extra(Color(0xFF4F46E5), Color(0xFF0EA5E9), Color(0x14000000), Color(0xFF6B6F86), Color(0xFFEAE7E0), Color(0xEFFFFFFF), Color(0x22000000), false)
 }
 
-private val MasaColors = darkColorScheme(
-    primary = Color(0xFF9DB3D6), onPrimary = Color(0xFF121416), primaryContainer = Color(0xFF2C3034), onPrimaryContainer = Color(0xFFE6E8E9),
-    secondary = Color(0xFF9BA1A5), onSecondary = Color(0xFF121416), secondaryContainer = Color(0xFF2C3034), onSecondaryContainer = Color(0xFFE6E8E9), tertiary = Color(0xFF94BFAB), onTertiary = Color(0xFF121416),
-    background = Color(0xFF121416), onBackground = Color(0xFFE6E8E9), surface = Color(0xFF1D2023), onSurface = Color(0xFFE6E8E9), surfaceVariant = Color(0xFF24282B), onSurfaceVariant = Color(0xFF9BA1A5),
-    surfaceContainerLowest = Color(0xFF0D0F10), surfaceContainerLow = Color(0xFF1D2023), surfaceContainer = Color(0xFF1D2023), surfaceContainerHigh = Color(0xFF1D2023), surfaceContainerHighest = Color(0xFF24282B),
-    outline = Color(0xFF5A6167), outlineVariant = Color(0xFF2C3034), error = Color(0xFFE08A80), onError = Color(0xFF121416),
+private val MasaColors = androidx.compose.material3.lightColorScheme(
+    primary = Color(0xFF2A3034), onPrimary = Color(0xFFD9DDDE), primaryContainer = Color(0xFFCFD6D8), onPrimaryContainer = Color(0xFF1E2326),
+    secondary = Color(0xFF50585C), onSecondary = Color(0xFFD9DDDE), secondaryContainer = Color(0xFFCFD6D8), onSecondaryContainer = Color(0xFF1E2326), tertiary = Color(0xFF3B6B58), onTertiary = Color(0xFFD9DDDE),
+    background = Color(0xFFD9DDDE), onBackground = Color(0xFF1E2326), surface = Color(0xFFEFF1F1), onSurface = Color(0xFF1E2326), surfaceVariant = Color(0xFFE1E6E7), onSurfaceVariant = Color(0xFF50585C),
+    surfaceContainerLowest = Color(0xFFCFD5D7), surfaceContainerLow = Color(0xFFEFF1F1), surfaceContainer = Color(0xFFEFF1F1), surfaceContainerHigh = Color(0xFFEFF1F1), surfaceContainerHighest = Color(0xFFE1E6E7),
+    outline = Color(0xFF98A2A7), outlineVariant = Color(0xFFCFD6D8), error = Color(0xFFA3392C), onError = Color(0xFFD9DDDE),
 )
 
 private fun typography(): Typography {
@@ -98,7 +97,7 @@ val TabularNums = TextStyle(fontFeatureSettings = "tnum")
 @Composable
 fun NushaTheme(content: @Composable () -> Unit) {
     val scheme = MasaColors
-    val extra = Extra(course = Color(0xFF9DB3D6), book = Color(0xFF94BFAB), cardBorder = Color(0x1FFFFFFF), muted = Color(0xFF9BA1A5), subtle = Color(0xFF1D2023), glass = Color(0xFF1D2023), shadow = Color(0x66000000), isDark = true)
+    val extra = Extra(course = Color(0xFF2A3034), book = Color(0xFF3B6B58), cardBorder = Color(0x14000000), muted = Color(0xFF50585C), subtle = Color(0xFFEFF1F1), glass = Color(0xFFEFF1F1), shadow = Color(0x22000000), isDark = false)
     CompositionLocalProvider(LocalExtra provides extra) {
         MaterialTheme(colorScheme = scheme, typography = AppTypography) {
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content)

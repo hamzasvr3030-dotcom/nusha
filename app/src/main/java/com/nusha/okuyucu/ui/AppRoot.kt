@@ -179,7 +179,7 @@ private fun MessageHost(modifier: Modifier) {
         val m = msg ?: ""
         Box(
             Modifier.widthIn(max = 460.dp).shadow(16.dp, RoundedCornerShape(18.dp))
-                .clip(RoundedCornerShape(18.dp)).background(Color(0xF024282B))
+                .clip(RoundedCornerShape(18.dp)).background(Color(0xF0E1E6E7))
                 .clickable { msg = null }.padding(horizontal = 18.dp, vertical = 13.dp)
         ) {
             Text(m, color = Color(0xFFF2F0EC), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)

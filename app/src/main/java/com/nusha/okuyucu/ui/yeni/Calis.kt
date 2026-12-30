@@ -125,7 +125,7 @@ fun FormulEkrani(nav: Nav) {
     LaunchedEffect(geri) { if (geri != null) { delay(6000); geri = null } }
     fun degis(id: String) { if (id in sec) sec.remove(id) else sec.add(id) }
     Sayfa(if (sec.isEmpty()) "Formüller" else "${sec.size} seçili", ders, 40, cubuk = false, sag = {
-        if (sec.isEmpty()) IkonDugme(Icons.Rounded.Add, "Formül ekle", Mv.sari, Mv.zemin, 50, 12) { ekle = Formul("", ders, "", "") }
+        if (sec.isEmpty()) IkonDugme(Icons.Rounded.Add, "Formül ekle", Mv.sari, Mv.zemin, 50) { ekle = Formul("", ders, "", "") }
         else { IkonDugme(Icons.Rounded.DoneAll, "Tümünü seç") { sec.clear(); sec.addAll(l.map { it.id }) }; Spacer(Modifier.width(8.dp)); IkonDugme(Icons.Rounded.Style, "Karta çevir") { val n = App.store.state.value; val y = l.filter { it.id in sec }.filter { f -> n.cards.none { it.title == f.ad && it.back == f.yazi } }.map { FlashCard(Store.newId(), "", 0, FloatArray(0), it.ad, System.currentTimeMillis(), back = it.yazi) }; App.store.update { it.copy(cards = it.cards + y) }; App.toast("${y.size} kart eklendi"); sec.clear() }; Spacer(Modifier.width(8.dp)); IkonDugme(Icons.Rounded.Delete, "Sil", Mv.sari, Mv.zemin) { geri = Ek.formulSil(sec.toSet()); sec.clear() } } }) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { dersler.forEach { d -> Rozet(d, if (d == ders) Mv.sari else Mv.nav, if (d == ders) Mv.zemin else Mv.murekkep) { ders = d; sec.clear() } } }
         if (geri != null) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).background(Mv.nav).padding(16.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) { Yazi("Silindi", modifier = Modifier.weight(1f)); Rozet("Geri al") { geri?.invoke(); geri = null } }
@@ -188,7 +188,7 @@ fun SorEkrani(nav: Nav, docId: String?) {
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp)).background(Mv.nav).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).padding(vertical = 14.dp)) { if (s.isEmpty()) Yazi("Sorunu yaz", 18, Mv.soluk); BasicTextField(s, { s = it }, Modifier.fillMaxWidth().semantics { contentDescription = "Sorunu yaz" }, textStyle = TextStyle(Mv.murekkep, 18.sp, fontFamily = Plex), maxLines = 4, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { gonder() }), cursorBrush = SolidColor(Mv.zemin)) }
-            IkonDugme(Icons.Rounded.ArrowUpward, "Gönder", Mv.sari, Mv.zemin, 48, 12) { gonder() } }
+            IkonDugme(Icons.Rounded.ArrowUpward, "Gönder", Mv.sari, Mv.zemin, 48) { gonder() } }
     }
     if (secim) BelgeSec(lib, { secim = false }) { secili = it; secim = false }
     kart?.let { k -> KartDialog(k.soru, k.cevap!!.let { c -> if (c.formul.isNotBlank()) "${c.formul}\n${c.metin}" else c.metin }, { kart = null }) { a, b -> val c = FlashCard(Store.newId(), secili ?: "", k.cevap.sayfa.coerceAtLeast(0), FloatArray(0), a, System.currentTimeMillis(), back = b); App.store.update { it.copy(cards = it.cards + c) }; kart = null; App.toast("Kart eklendi") } }

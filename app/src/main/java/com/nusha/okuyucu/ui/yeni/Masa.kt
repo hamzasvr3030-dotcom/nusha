@@ -51,10 +51,10 @@ val Sekmeler: List<Screen> = listOf(Screen.Panel, Screen.Sor(), Screen.ReviewHub
 /** Dört yazılı sekme. */
 @Composable
 fun AltCubuk(nav: Nav, modifier: Modifier = Modifier) =
-    Column(modifier) { HorizontalDivider(color = Mv.cizgi); Row(Modifier.fillMaxWidth().background(Mv.zemin).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Column(modifier) { Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, .35f to Mv.zemin)).navigationBarsPadding().padding(16.dp, 8.dp, 16.dp, 12.dp).clip(RoundedCornerShape(24.dp)).background(Mv.panel).padding(6.dp)) {
         val kok = nav.stack.first()
         listOf("Masa", "Sor", "Tekrar", "Sınav").forEachIndexed { i, ad -> val s = Sekmeler[i]; val sec = if (s is Screen.Sor) kok is Screen.Sor else kok == s
-            Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Tab) { nav.tab(s) }.semantics { selected = sec }, contentAlignment = Alignment.Center) { Yazi(ad, 16, if (sec) Mv.murekkep else Mv.buz, sec, satir = 1) } }
+            Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(18.dp)).background(if (sec) Mv.nav else Color.Transparent).clickable(role = Role.Tab) { nav.tab(s) }.semantics { selected = sec }, contentAlignment = Alignment.Center) { Yazi(ad, 15, if (sec) Mv.murekkep else Mv.panelSoluk, sec, satir = 1) } }
     } }
 
 private fun sureYaz(sn: Long): String { val d = sn / 60; return if (d >= 60) "${d / 60} sa ${d % 60} dk" else "$d dk" }
@@ -71,17 +71,17 @@ fun MasaEkrani(nav: Nav) {
     LaunchedEffect(Unit) { Okul.yenile() }
     val son = remember(lib) { lib.libraryDocs().filter { lib.state(it.id).lastOpened > 0 }.maxByOrNull { lib.state(it.id).lastOpened } }
     val gruplar = remember(lib, ayar) { bugunkuKartlar(lib, ayar).groupBy { kartDersi(lib, it) }.entries.sortedByDescending { it.value.size } }
-    Sayfa("Masa", boy = 20, sag = { Box { IkonDugme(Icons.Rounded.Add, "Ekle", boy = 50, kose = 25) { ekle = true }
+    Sayfa("Masa", boy = 38, sag = { Box { IkonDugme(Icons.Rounded.Add, "Ekle", boy = 50) { ekle = true }
         DropdownMenu(ekle, { ekle = false }) { listOf("PDF ekle" to { pdf() }, "Soru çöz" to { nav.push(Screen.Cozum) }, "Ses kaydı" to { nav.push(Screen.Recordings) }, "Tahtayı çek" to { nav.push(Screen.Tahta) }, "Yeni ders" to { ders = true }, "Sınav ekle" to { sinav = true }).forEach { (a, f) -> DropdownMenuItem({ Yazi(a, 17) }, { ekle = false; f() }) } } } }) {
         val n = gruplar.sumOf { it.value.size }
         if (son == null && lib.cards.isEmpty()) { BuyukBilgi("Boş", "İlk belgeni ekle", ", notların ve kartların burada birikir", Modifier.gir()); Spacer(Modifier.height(18.dp)); Dugme("PDF seç", Modifier.fillMaxWidth(), tikla = pdf) }
-        else if (n > 0) { BuyukBilgi("$n", "kart", " bugün tekrar bekliyor", Modifier.fillMaxWidth().gir().clickable { nav.tab(Screen.ReviewHub) }); Spacer(Modifier.height(18.dp)); Dugme("Tekrara başla", Modifier.fillMaxWidth()) { nav.push(Screen.Session(gruplar.flatMap { it.value }.map { it.id }, "Bugünkü tekrar")) } }
-        else BuyukBilgi("0", if (lib.cards.isEmpty()) "Henüz kartın yok" else "Bugünlük tekrar bitti", if (lib.cards.isEmpty()) ", okurken bir formülü karta çevir" else ", yarın yenileri gelir", Modifier.gir())
-        Spacer(Modifier.height(26.dp))
-        if (son != null) { val st = lib.state(son.id); CizgiSatir(son.title, "%${(progressOf(lib, son) * 100).toInt()}", alt = "Kaldığın yer, sayfa ${st.page + 1}", vurgu = true) { openDoc(nav, son) } }
+        else if (n > 0) { BuyukBilgi("$n kart", "Bugün", " tekrar bekliyor", Modifier.fillMaxWidth().gir().clip(RoundedCornerShape(24.dp)).clickable { nav.tab(Screen.ReviewHub) }); Spacer(Modifier.height(10.dp)); Dugme("Tekrara başla", Modifier.fillMaxWidth()) { nav.push(Screen.Session(gruplar.flatMap { it.value }.map { it.id }, "Bugünkü tekrar")) } }
+        else BuyukBilgi("0 kart", if (lib.cards.isEmpty()) "Henüz kartın yok" else "Bugünlük tekrar bitti", if (lib.cards.isEmpty()) ", okurken bir formülü karta çevir" else ", yarın yenileri gelir", Modifier.gir())
+        Spacer(Modifier.height(10.dp))
+        Liste { if (son != null) { val st = lib.state(son.id); CizgiSatir(son.title, "%${(progressOf(lib, son) * 100).toInt()}", alt = "Kaldığın yer, sayfa ${st.page + 1}", vurgu = true) { openDoc(nav, son) } }
         gruplar.take(4).forEach { (ad, l) -> CizgiSatir(ad, "${l.size} kart") { nav.push(Screen.Session(l.map { it.id }, ad)) } }
-        CizgiSatir("Kitaplık", "${lib.libraryDocs().size} belge") { nav.push(Screen.Home) }
-        Spacer(Modifier.height(18.dp))
+        CizgiSatir("Kitaplık", "${lib.libraryDocs().size} belge") { nav.push(Screen.Home) } }
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Dugme("Tahtayı çek", Modifier.weight(1f), Mv.nav, Mv.murekkep, 52) { nav.push(Screen.Tahta) }; Dugme("Formüller", Modifier.weight(1f), Mv.nav, Mv.murekkep, 52) { nav.push(Screen.Formul) } }
         Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Dugme("Soru çöz", Modifier.weight(1f), Mv.nav, Mv.murekkep, 52) { nav.push(Screen.Cozum) }; Dugme("Ses kaydı", Modifier.weight(1f), Mv.nav, Mv.murekkep, 52) { nav.push(Screen.Recordings) } }
         Spacer(Modifier.height(12.dp)); Pomodoro()
@@ -94,7 +94,7 @@ fun kisaDers(ad: String) = Okul.kisa(ad).replace("Mekaniği", "").replace("Elema
 @Composable
 private fun Pomodoro() {
     val p by App.pomodoro.state.collectAsState(); val calis = p.phase != com.nusha.okuyucu.util.PomoPhase.IDLE
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Mv.nav).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Mv.nav).padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Yazi(if (calis) "Çalışma, ${com.nusha.okuyucu.util.formatMs(p.remainingMs)}" else "Çalışma saati, ${App.settings.value.pomodoroWork} dk", 17, kalin = true, modifier = Modifier.weight(1f)); Dugme(if (calis) "Bitir" else "Başlat", boy = 48) { if (calis) App.pomodoro.stop() else App.pomodoro.startWork() } }
 }
 
@@ -113,12 +113,12 @@ fun KitapEkrani(nav: Nav) {
         else { if (sec.size == 1) { IkonDugme(Icons.Rounded.Edit, "Adını değiştir") { ad = true }; Spacer(Modifier.width(8.dp)) }; IkonDugme(Icons.Rounded.DoneAll, "Tümünü seç") { sec.clear(); sec.addAll((dersler + kitaplar).filter { it.id.isNotEmpty() }.map { it.id }) }; Spacer(Modifier.width(8.dp)); IkonDugme(Icons.Rounded.Delete, "Sil", Mv.sari, Mv.zemin) { sil = true } } }) {
         val hepsi = dersler + kitaplar
         if (hepsi.isEmpty()) Kagit(tikla = { ders = true }) { Baslik("Rafın boş", boy = 28, renk = Mv.murekkep); Yazi("Dokun, ilk dersini ekle.", 17, Mv.murekkep) }
-        hepsi.forEach { b -> val s = b.id in sec; val bel = if (b.klasor) lib.libraryDocs().count { (it.folderId ?: "") == b.id } else 0
-            Column(Modifier.fillMaxWidth().background(if (s) Mv.vurguZemin else Color.Transparent).combinedClickable(onLongClickLabel = "Seç", onLongClick = { if (b.id.isNotEmpty()) { if (s) sec.remove(b.id) else sec.add(b.id) } }) { if (sec.isNotEmpty()) { if (b.id.isNotEmpty()) { if (s) sec.remove(b.id) else sec.add(b.id) } } else if (b.klasor) nav.push(Screen.Folder(b.id.ifEmpty { null })) else b.doc?.let { openDoc(nav, it) } }.semantics { contentDescription = b.ad; selected = s }) { CizgiSatir(b.ad, if (b.klasor) "$bel belge" else "Kitap", vurgu = s) } }
+        if (hepsi.isNotEmpty()) Liste { hepsi.forEach { b -> val s = b.id in sec; val bel = if (b.klasor) lib.libraryDocs().count { (it.folderId ?: "") == b.id } else 0
+            Column(Modifier.fillMaxWidth().background(if (s) Mv.vurguZemin else Color.Transparent).combinedClickable(onLongClickLabel = "Seç", onLongClick = { if (b.id.isNotEmpty()) { if (s) sec.remove(b.id) else sec.add(b.id) } }) { if (sec.isNotEmpty()) { if (b.id.isNotEmpty()) { if (s) sec.remove(b.id) else sec.add(b.id) } } else if (b.klasor) nav.push(Screen.Folder(b.id.ifEmpty { null })) else b.doc?.let { openDoc(nav, it) } }.semantics { contentDescription = b.ad; selected = s }) { CizgiSatir(b.ad, if (b.klasor) "$bel belge" else "Kitap", vurgu = s) } } }
         Spacer(Modifier.height(18.dp))
         val gunler = (6 downTo 0).map { lib.days[LocalDate.now().minusDays(it.toLong()).toString()]?.seconds ?: 0L }; val enCok = gunler.max().coerceAtLeast(1)
         Kagit(Modifier.gir(4), tikla = { nav.push(Screen.Stats) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Yazi("Son 7 gün", 16, Mv.soluk, true); Baslik(sureYaz(gunler.sum()), boy = 32, renk = Mv.murekkep); Yazi("okudun", 16, Mv.murekkep) }
-            val a = acilis(900); Cizim(134f, 90f, Modifier.width(134.dp), "Günlük okuma") { gunler.forEachIndexed { i, g -> val h = (4 + 82f * g / enCok) * a.value; drawRect(if (g == enCok && g > 1) Mv.sari else Mv.bos, Offset(i * 20f, 90 - h), Size(13f, h)) } } } }
+            val a = acilis(900); Cizim(134f, 90f, Modifier.width(134.dp), "Günlük okuma") { gunler.forEachIndexed { i, g -> val h = (4 + 82f * g / enCok) * a.value; drawRoundRect(if (g == enCok && g > 1) Mv.sari else Mv.bos, Offset(i * 20f, 90 - h), Size(13f, h), androidx.compose.ui.geometry.CornerRadius(4f)) } } } }
         Spacer(Modifier.height(12.dp)); if (Ek.copSayi > 0) SatirKart("Çöp kutusu", "Silinenler 30 gün bekler", sag = "${Ek.copSayi}") { nav.push(Screen.Cop) }
     }
     if (ders) TextInputDialog("Yeni ders", label = "Ders adı", confirm = "Oluştur", onDismiss = { ders = false }) { App.store.addFolder(it); ders = false }
@@ -136,7 +136,7 @@ fun CopEkrani(nav: Nav) {
     Sayfa(if (sec.isEmpty()) "Çöp kutusu" else "${sec.size} seçili", "Silinenler 30 gün bekler, sonra tümüyle gider.", 36, cubuk = false, sag = { if (l.isNotEmpty()) IkonDugme(Icons.Rounded.DoneAll, "Tümünü seç") { if (sec.size == l.size) sec.clear() else { sec.clear(); sec.addAll(l.map { it.first }) } } }) {
         if (l.isEmpty()) Kagit { Baslik("Boş", boy = 28, renk = Mv.murekkep); Yazi("Silinen bir şey yok.", 17, Mv.murekkep) }
         l.forEach { (id, ad, at) -> val s = id in sec; val kalan = 30 - (System.currentTimeMillis() - at) / 86_400_000
-            Kagit(Modifier.padding(bottom = 10.dp), if (s) Mv.sari else Mv.murekkep, 18, { if (s) sec.remove(id) else sec.add(id) }) { Yazi(ad, 18, Mv.murekkep, true, satir = 2); Yazi("$kalan gün kaldı", 15, Mv.murekkep) } }
+            Kagit(Modifier.padding(bottom = 10.dp), if (s) Mv.vurguZemin else Mv.nav, 18, { if (s) sec.remove(id) else sec.add(id) }) { Yazi(ad, 18, Mv.murekkep, true, satir = 2); Yazi("$kalan gün kaldı", 15, Mv.soluk) } }
         if (sec.isNotEmpty()) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Dugme("Geri getir", Modifier.weight(1f)) { sec.toList().forEach { if (it in Ek.cop) App.store.coptenAl(it) else App.store.parcaGeri(it) }; sec.clear(); App.toast("Geri geldi") }; Dugme("Tümüyle sil", Modifier.weight(1f), Mv.kiremit, Mv.zemin) { sil = true } }
     }
     if (sil) ConfirmDialog("Tümüyle silinsin mi?", "Bu işlem geri alınamaz.", "Sil", true, onDismiss = { sil = false }) { App.store.coptenSil(sec.toSet()); sec.clear(); sil = false }
