@@ -1005,10 +1005,10 @@ private fun TopBar(
 /** Beş araç: vurgula, kalem, karta çevir, sesli oku, sor. */
 @Composable
 private fun BottomBar(modifier: Modifier, vurgu: () -> Unit, kalem: () -> Unit, kart: () -> Unit, ses: () -> Unit, sor: () -> Unit) {
-    Row(modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp).fillMaxWidth().height(68.dp).clip(RoundedCornerShape(16.dp)).background(com.nusha.okuyucu.ui.yeni.Mv.nav), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        listOf(Triple("Vurgula", "M4 20h16M7 15l9 -11 4 4 -9 9H7z", vurgu), Triple("Kalem", "M4 20l1 -5L16 4l4 4L9 19z", kalem), Triple("Karta çevir", "M5 7H15Q16 7 16 8V19Q16 20 15 20H5Q4 20 4 19V8Q4 7 5 7ZM8 7V4h12v13h-4", kart), Triple("Sesli oku", "M4 10v4h4l5 4V6L8 10zM17 9c1.5 2 1.5 4 0 6", ses), Triple("Sor", "M4 5h16v11H11l-5 4v-4H4z", sor)).forEachIndexed { i, (ad, d, f) ->
-            Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(if (i == 0) com.nusha.okuyucu.ui.yeni.Mv.sari else Color.Transparent).clickable(onClickLabel = ad, onClick = f), contentAlignment = Alignment.Center) {
-                com.nusha.okuyucu.ui.yeni.Cizim(24f, 24f, Modifier.width(26.dp), ad) { drawPath(com.nusha.okuyucu.ui.yeni.yol(d), if (i == 0) com.nusha.okuyucu.ui.yeni.Mv.zemin else Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
+    Row(modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp).fillMaxWidth().height(68.dp).then(with(com.nusha.okuyucu.ui.yeni.Mv) { Modifier.cam0(RoundedCornerShape(34.dp)) }), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        listOf(Triple("Vurgula", "M4 20h16M7 15l9 -11 4 4 -9 9H7z", vurgu), Triple("Karta çevir", "M5 7H15Q16 7 16 8V19Q16 20 15 20H5Q4 20 4 19V8Q4 7 5 7ZM8 7V4h12v13h-4", kart), Triple("Sor", "M4 5h16v11H11l-5 4v-4H4z", sor), Triple("Sesli oku", "M4 10v4h4l5 4V6L8 10zM17 9c1.5 2 1.5 4 0 6", ses), Triple("Kalem", "M4 20l1 -5L16 4l4 4L9 19z", kalem)).forEachIndexed { i, (ad, d, f) ->
+            Box(Modifier.size(52.dp).clip(CircleShape).background(if (i == 2) com.nusha.okuyucu.ui.yeni.MaviIsik else androidx.compose.ui.graphics.SolidColor(Color.Transparent)).clickable(onClickLabel = ad, onClick = f), contentAlignment = Alignment.Center) {
+                com.nusha.okuyucu.ui.yeni.Cizim(24f, 24f, Modifier.width(26.dp), ad) { drawPath(com.nusha.okuyucu.ui.yeni.yol(d), if (i == 2) com.nusha.okuyucu.ui.yeni.Mv.zemin else Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
             }
         }
     }

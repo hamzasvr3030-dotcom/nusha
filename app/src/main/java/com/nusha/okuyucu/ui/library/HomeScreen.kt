@@ -306,9 +306,9 @@ private fun PomodoroBanner() {
 private fun ContinueCard(lib: LibraryState, d: DocEntry, modifier: Modifier, onClick: () -> Unit) {
     val colors by produceState<Pair<Color, Color>?>(null, d.id) { value = CoverCache.colors(d.id) }
     val st = lib.state(d.id)
-    val base = colors?.first ?: Color(0xFFEFF1F1)
-    val accent = colors?.second ?: Color(0xFFE1E6E7)
-    val bg = com.nusha.okuyucu.ui.yeni.Mv.panel
+    val base = colors?.first ?: Color(0xFF2E323B)
+    val accent = colors?.second ?: Color(0xFF363B45)
+    val bg = MaterialTheme.colorScheme.surface
     val total = d.pageCount.coerceAtLeast(1)
     Box(
         modifier.fillMaxWidth().pressable(onClick)

@@ -55,13 +55,13 @@ private fun MutableList<String>.degis(id: String) { if (id in this) remove(id) e
 @Composable
 private fun Liste(ad: String, alt: String, sec: MutableList<String>, geri: () -> Unit, sag: @Composable RowScope.() -> Unit, ust: @Composable ColumnScope.() -> Unit = {}, ic: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     BackHandler(sec.isNotEmpty()) { sec.clear() }
-    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().masa(), contentPadding = PaddingValues(24.dp, 0.dp, 24.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Column(Modifier.statusBarsPadding().padding(top = 14.dp)) { Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) { Baslik(if (sec.isEmpty()) ad else "${sec.size} seçili", Modifier.weight(1f), 36, satir = 2); if (sec.isEmpty()) IkonDugme(Icons.Rounded.Close, "Kapat", tikla = geri) else sag() }; Yazi(alt, 16, Mv.buzYazi); Spacer(Modifier.height(12.dp)); ust() } }
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().masa(), contentPadding = PaddingValues(18.dp, 0.dp, 18.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Column(Modifier.statusBarsPadding().padding(top = 10.dp)) { Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) { GeriDugmesi(geri); Baslik(if (sec.isEmpty()) ad else "${sec.size} seçili", Modifier.weight(1f), 30, satir = 2); if (sec.isNotEmpty()) sag() }; Yazi(alt, 15, Mv.soluk, modifier = Modifier.padding(horizontal = 6.dp)); Spacer(Modifier.height(12.dp)); ust() } }
         ic(); item { Spacer(Modifier.navigationBarsPadding()) } }
 }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Satir(id: String, sec: MutableList<String>, tikla: () -> Unit, ic: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (id in sec) Mv.vurguZemin else Mv.nav).combinedClickable(onLongClick = { sec.degis(id) }) { if (sec.isNotEmpty()) sec.degis(id) else tikla() }.semantics { selected = id in sec }.padding(18.dp, 14.dp), content = ic)
+private fun Satir(id: String, sec: MutableList<String>, tikla: () -> Unit, ic: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().cam(RoundedCornerShape(28.dp), secili = id in sec).combinedClickable(onLongClick = { sec.degis(id) }) { if (sec.isNotEmpty()) sec.degis(id) else tikla() }.semantics { selected = id in sec }.padding(18.dp, 14.dp), content = ic)
 
 @Composable
 fun KartlarEkrani(nav: Nav, docIds: List<String>, ad: String) {

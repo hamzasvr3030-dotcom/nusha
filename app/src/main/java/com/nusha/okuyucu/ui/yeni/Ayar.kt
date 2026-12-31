@@ -50,21 +50,21 @@ import java.time.LocalDateTime
 @Composable
 fun AyarEkrani(nav: Nav) {
     val a by App.settings.flow.collectAsState(); val ctx = LocalContext.current; val kapsam = rememberCoroutineScope(); var anahtar by remember { mutableStateOf(false) }; val lib by App.store.state.collectAsState()
-    Column(Modifier.fillMaxSize().background(Mv.zemin).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Baslik("Ayarlar"); Yazi("Nüsha ${com.nusha.okuyucu.util.Updater.current(ctx)}", 18, Mv.buz) } }
-        Spacer(Modifier.height(14.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AnahtarKart("Akıllı tekrar", "Kartları unutmadan önce sorar", a.akilliTekrar, Modifier.gir(0)) { v -> App.settings.update { it.copy(akilliTekrar = v) } }
-            AnahtarKart("Belgeye sor", if (Yapay.anahtarVar) "Yapay zekâ, Gemini" else "Önce Gemini anahtarını ekle", Yapay.acik, Modifier.gir(1)) { v -> if (v && !Yapay.anahtarVar) anahtar = true else App.settings.update { it.copy(yapay = v) } }
-            if (Yapay.anahtarVar) SatirKart("Gemini anahtarı", "Bu telefonda şifreli duruyor") { anahtar = true }
-            AnahtarKart("Gece okuma", "Koyu kâğıt", a.themeCourse == ReaderTheme.NIGHT && a.themeBook == ReaderTheme.NIGHT, Modifier.gir(2)) { v -> App.settings.update { if (v) it.copy(themeCourse = ReaderTheme.NIGHT, themeBook = ReaderTheme.NIGHT) else it.copy(themeCourse = ReaderTheme.DAY, themeBook = ReaderTheme.SEPIA) } }
-            AnahtarKart("Köprü eşitlemesi", if (kopru.sync.Kopru.hasToken) "Değişen her şey anında gider" else "Anahtarını Ayrıntılar'dan gir", kopru.sync.Kopru.enabled, Modifier.gir(3)) { v -> if (v && !kopru.sync.Kopru.hasToken) nav.push(Screen.AyarDetay) else kopru.sync.Kopru.setEnabled(ctx, v) }
-            SatirKart("Çöp kutusu", "Silinenler 30 gün bekler", Modifier.gir(4), sag = if (Ek.copSayi == 0) "" else "${Ek.copSayi}") { nav.push(Screen.Cop) }
-            AnahtarKart("Hareketli arayüz", "Kapatınca ekran sabit kalır", !a.reduceMotion, Modifier.gir(5)) { v -> App.settings.update { it.copy(reduceMotion = !v) } }
-            SatirKart("Anki'ye aktar", "Kartları dışarı verir", Modifier.gir(6), sag = "${lib.cards.size}") { kapsam.launch { ankiyeAktar(ctx, lib) } }
-            SatirKart("Ayrıntılar", "Okuma, kilit, yedek, güncelleme") { nav.push(Screen.AyarDetay) }
-            SatirKart("Çalışma özeti", "Isı haritası, seri, hedefler") { nav.push(Screen.Profile) }
-            SatirKart("Ders kayıtları", "Sesli notlar", sag = "${lib.recordings.size}") { nav.push(Screen.Recordings) }
+    Sayfa("Ayarlar", "Nüsha ${com.nusha.okuyucu.util.Updater.current(ctx)}") {
+        Liste(Modifier.gir()) {
+            AnahtarKart("Akıllı tekrar", "Kartları unutmadan önce sorar", a.akilliTekrar, ikon = Icons.Rounded.Style) { v -> App.settings.update { it.copy(akilliTekrar = v) } }
+            AnahtarKart("Belgeye sor", if (Yapay.anahtarVar) "Yapay zekâ, Gemini" else "Önce Gemini anahtarını ekle", Yapay.acik, ikon = Icons.Rounded.AutoAwesome) { v -> if (v && !Yapay.anahtarVar) anahtar = true else App.settings.update { it.copy(yapay = v) } }
+            if (Yapay.anahtarVar) Satirlik("Gemini anahtarı", "Bu telefonda şifreli duruyor", Icons.Rounded.Key) { anahtar = true }
+            AnahtarKart("Gece okuma", "Koyu kâğıt", a.themeCourse == ReaderTheme.NIGHT && a.themeBook == ReaderTheme.NIGHT, ikon = Icons.Rounded.Bedtime) { v -> App.settings.update { if (v) it.copy(themeCourse = ReaderTheme.NIGHT, themeBook = ReaderTheme.NIGHT) else it.copy(themeCourse = ReaderTheme.DAY, themeBook = ReaderTheme.SEPIA) } }
+            AnahtarKart("Köprü eşitlemesi", if (kopru.sync.Kopru.hasToken) "Değişen her şey anında gider" else "Anahtarını Ayrıntılar'dan gir", kopru.sync.Kopru.enabled, ikon = Icons.Rounded.Sync) { v -> if (v && !kopru.sync.Kopru.hasToken) nav.push(Screen.AyarDetay) else kopru.sync.Kopru.setEnabled(ctx, v) }
+            AnahtarKart("Hareketli arayüz", "Kapatınca ekran sabit kalır", !a.reduceMotion, ikon = Icons.Rounded.Animation) { v -> App.settings.update { it.copy(reduceMotion = !v) } }
+        }
+        Spacer(Modifier.height(12.dp)); Liste(Modifier.gir(1)) {
+            Satirlik("Çalışma özeti", "Isı haritası, seri, hedefler", Icons.Rounded.BarChart) { nav.push(Screen.Profile) }
+            Satirlik("Ders kayıtları", "Sesli notlar", Icons.Rounded.Mic, sag = "${lib.recordings.size}") { nav.push(Screen.Recordings) }
+            Satirlik("Anki'ye aktar", "Kartları dışarı verir", Icons.Rounded.IosShare, sag = "${lib.cards.size}") { kapsam.launch { ankiyeAktar(ctx, lib) } }
+            Satirlik("Çöp kutusu", "Silinenler 30 gün bekler", Icons.Rounded.Delete, sag = if (Ek.copSayi == 0) "" else "${Ek.copSayi}") { nav.push(Screen.Cop) }
+            Satirlik("Ayrıntılar", "Okuma, kilit, yedek, güncelleme", Icons.Rounded.Tune) { nav.push(Screen.AyarDetay) }
         }
     }
     if (anahtar) AnahtarDialog { anahtar = false }

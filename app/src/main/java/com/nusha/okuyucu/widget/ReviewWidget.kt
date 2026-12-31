@@ -26,13 +26,14 @@ class ReviewWidget : AppWidgetProvider() {
             val s = App.store.state.value
             val due = com.nusha.okuyucu.ui.yeni.bugunkuKartlar(s, App.settings.value).size
             val wrong = Study.dueWrongs(s).size + com.nusha.okuyucu.data.Yanlislar.bugunku(com.nusha.okuyucu.data.Ek.yanlis).size
-            val sub = if (due > 0) "kart bekliyor" else if (wrong > 0) "kart, $wrong yanlış var" else "Bugün bitti"
+            val biten = s.days[java.time.LocalDate.now().toString()]?.let { d -> s.cards.count { it.lastReview >= java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() } } ?: 0
+            val sub = if (due > 0) "kart" else if (wrong > 0) "$wrong yanlış var" else "bugün bitti"
             val key = "$due|$sub"
             if (!force && key == last) return
             last = key
             val v = RemoteViews(context.packageName, R.layout.widget_review)
             v.setTextViewText(R.id.wr_count, "$due")
-            v.setTextViewText(R.id.wr_sub, sub)
+            v.setTextViewText(R.id.wr_sub, sub); v.setImageViewBitmap(R.id.wr_halka, Ciz.halka(if (due == 0) 1f else biten.toFloat() / (biten + due)))
             val i = Intent(context, MainActivity::class.java).apply { action = ACTION_REVIEW; flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
             val pi = PendingIntent.getActivity(context, 7, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             v.setOnClickPendingIntent(R.id.wr_root, pi)
@@ -46,10 +47,8 @@ class BugunWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
     companion object { fun refresh(context: Context) {
         val m = AppWidgetManager.getInstance(context); val ids = m.getAppWidgetIds(ComponentName(context, BugunWidget::class.java)); if (ids.isEmpty()) return
-        val s = App.store.state.value; val g = (6 downTo 0).map { s.days[java.time.LocalDate.now().minusDays(it.toLong()).toString()]?.seconds ?: 0L }; val enCok = g.max().coerceAtLeast(1)
-        val b = android.graphics.Bitmap.createBitmap(360, 192, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b); val p = android.graphics.Paint().apply { isAntiAlias = true }
-        g.forEachIndexed { i, x -> val h = 10f + 182f * x / enCok; p.color = if (i == 6) 0xFF2A3034.toInt() else 0xFF98A2A7.toInt(); c.drawRoundRect(i * 53f, 192 - h, i * 53f + 36, 192f, 8f, 8f, p) }
-        val v = RemoteViews(context.packageName, R.layout.widget_bugun); v.setImageViewBitmap(R.id.wb_img, b); v.setTextViewText(R.id.wb_sub, if (g.last() < 60) "Henüz okumadın" else "${g.last() / 60} dk okudun")
+        val s = App.store.state.value; val g = (6 downTo 0).map { s.days[java.time.LocalDate.now().minusDays(it.toLong()).toString()]?.seconds ?: 0L }
+        val v = RemoteViews(context.packageName, R.layout.widget_bugun); v.setImageViewBitmap(R.id.wb_img, Ciz.cubuk(g)); v.setTextViewText(R.id.wb_say, "${g.last() / 60}"); v.setTextViewText(R.id.wb_sub, "dakika okudun")
         v.setOnClickPendingIntent(R.id.wb_root, PendingIntent.getActivity(context, 8, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)); m.updateAppWidget(ids, v)
     } }
 }
@@ -64,6 +63,6 @@ class KartWidget : AppWidgetProvider() {
             if (k.isNotEmpty()) return k[(g.toEpochDay() % k.size).toInt()].let { Triple("Günün kartı", it.title, it.back) }
             val f = com.nusha.okuyucu.ui.yeni.gununFormulleri(s, g).firstOrNull() ?: com.nusha.okuyucu.data.Formuller.hepsi().let { it[(g.toEpochDay() % it.size).toInt()] }; return Triple("Günün kartı, ${f.ders}", f.ad, f.yazi) }
         fun refresh(context: Context) { val m = AppWidgetManager.getInstance(context); val ids = m.getAppWidgetIds(ComponentName(context, KartWidget::class.java)); if (ids.isEmpty()) return
-            val (u, q, a) = gunun(App.store.state.value); val v = RemoteViews(context.packageName, R.layout.widget_kart); v.setTextViewText(R.id.wk_ust, u); v.setTextViewText(R.id.wk_soru, q); v.setTextViewText(R.id.wk_alt, if (acik) a else "Dokun, cevabı gör")
+            val (u, q, a) = gunun(App.store.state.value); val v = RemoteViews(context.packageName, R.layout.widget_kart); v.setTextViewText(R.id.wk_ust, u); v.setTextViewText(R.id.wk_soru, if (acik) a else q); v.setTextViewText(R.id.wk_alt, if (acik) "Soruya dön" else "Cevabı gör")
             v.setOnClickPendingIntent(R.id.wk_root, PendingIntent.getBroadcast(context, 9, Intent(context, KartWidget::class.java).setAction(CEVIR), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)); m.updateAppWidget(ids, v) } }
 }

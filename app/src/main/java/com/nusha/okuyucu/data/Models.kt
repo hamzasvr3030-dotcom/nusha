@@ -168,7 +168,7 @@ val DefaultTags = listOf(
     Tag("onemli", "Önemli", 0xFFE3B65BL, true),
 )
 
-val FolderColors = listOf(0xFF2A3034, 0xFF9A4F38, 0xFF4A5C68, 0xFF3B6B58, 0xFF76571D, 0xFF6A557F, 0xFF86496A, 0xFF2F6663)
+val FolderColors = listOf(0xFF9BBDF5, 0xFF9A4F38, 0xFF4A5C68, 0xFF3B6B58, 0xFF76571D, 0xFF6A557F, 0xFF86496A, 0xFF2F6663)
 
 val TagPalette = listOf(
     0xFFE07A6FL, 0xFF6F9BD8L, 0xFFE3B65BL, 0xFF7FBF8EL,

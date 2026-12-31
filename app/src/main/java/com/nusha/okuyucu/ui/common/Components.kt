@@ -141,9 +141,7 @@ fun CoverImage(
 
 @Composable
 private fun CoverPlaceholder(title: String) {
-    val hue = (title.hashCode().toUInt() % 360u).toFloat()
-    val c1 = Color.hsl(hue, 0.28f, 0.32f)
-    val c2 = Color.hsl((hue + 30f) % 360f, 0.30f, 0.20f)
+    val (c1, c2) = listOf(Color(0xFF5C86C9) to Color(0xFF1E3764), Color(0xFF3F8C86) to Color(0xFF17443F), Color(0xFF7B8494) to Color(0xFF3A414D), Color(0xFF5D6E9E) to Color(0xFF272F4E))[(title.hashCode().toUInt() % 4u).toInt()]
     Box(
         Modifier.fillMaxSize().background(Brush.linearGradient(listOf(c1, c2))),
         contentAlignment = Alignment.Center,
@@ -193,7 +191,7 @@ fun ProgressLine(progress: Float, modifier: Modifier = Modifier, color: Color = 
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text.uppercase(java.util.Locale("tr")), style = MaterialTheme.typography.labelSmall,
+            text, style = MaterialTheme.typography.titleSmall,
             color = LocalExtra.current.muted, modifier = Modifier.weight(1f),
         )
         action?.invoke()

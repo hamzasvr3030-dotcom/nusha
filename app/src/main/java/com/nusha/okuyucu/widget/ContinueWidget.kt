@@ -45,7 +45,7 @@ object WidgetUpdater {
         val doc = s.libraryDocs().filter { s.state(it.id).lastOpened > 0 }.maxByOrNull { s.state(it.id).lastOpened }
         val views = RemoteViews(context.packageName, R.layout.widget_continue)
         if (doc == null) {
-            views.setTextViewText(R.id.widget_title, "Masan boş")
+            views.setImageViewBitmap(R.id.widget_kapak, Ciz.kapak("Nüsha")); views.setTextViewText(R.id.widget_dugme, "Aç"); views.setTextViewText(R.id.widget_kart, ""); views.setTextViewText(R.id.widget_title, "Masan boş")
             views.setTextViewText(R.id.widget_sub, "Bir PDF ekle, buradan sürdür")
             val intent = Intent(context, MainActivity::class.java)
             views.setOnClickPendingIntent(R.id.widget_root,
@@ -53,7 +53,7 @@ object WidgetUpdater {
         } else {
             val st = s.state(doc.id)
             val total = doc.pageCount.coerceAtLeast(1)
-            views.setTextViewText(R.id.widget_title, doc.title)
+            views.setImageViewBitmap(R.id.widget_kapak, Ciz.kapak(doc.title)); views.setTextViewText(R.id.widget_title, doc.title); val k = com.nusha.okuyucu.ui.yeni.bugunkuKartlar(s, App.settings.value).size; views.setTextViewText(R.id.widget_kart, if (k > 0) "$k kart" else "")
             views.setTextViewText(R.id.widget_sub, "Sayfa ${st.page + 1}, %${((st.page + 1) * 100 / total)}")
             val intent = Intent(context, MainActivity::class.java).apply {
                 action = ACTION_CONTINUE

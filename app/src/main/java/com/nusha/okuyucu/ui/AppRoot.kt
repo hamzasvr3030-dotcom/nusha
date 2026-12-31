@@ -102,7 +102,7 @@ fun AppRoot(
     BackHandler(enabled = nav.stack.size > 1) { nav.pop() }
     BackHandler(enabled = nav.stack.size == 1 && nav.current != Screen.Panel) { nav.tab(Screen.Panel) }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().then(with(com.nusha.okuyucu.ui.yeni.Mv) { Modifier.zemin0() })) {
         val current = nav.current
         val depth = nav.stack.size
         AnimatedContent(
@@ -120,7 +120,7 @@ fun AppRoot(
             contentKey = { it.first.toString() + "#" + it.second },
             label = "nav",
         ) { (screen, d) ->
-            holder.SaveableStateProvider(screen.toString() + "#" + d) {
+            androidx.compose.runtime.CompositionLocalProvider(com.nusha.okuyucu.ui.yeni.LocalGeri provides (if (d > 1) ({ nav.pop(); Unit }) else null)) { holder.SaveableStateProvider(screen.toString() + "#" + d) {
                 when (screen) {
                     Screen.Home -> com.nusha.okuyucu.ui.yeni.KitapEkrani(nav)
                     Screen.Tumu -> HomeScreen(nav)
@@ -152,7 +152,7 @@ fun AppRoot(
                     is Screen.SesNotu -> com.nusha.okuyucu.ui.yeni.SesNotuEkrani(nav, screen.id)
                     is Screen.SoruYap -> com.nusha.okuyucu.ui.yeni.SoruYapEkrani(nav, screen.yazi, screen.ad)
                 }
-            }
+            } }
         }
 
         if (depth == 1 && current in com.nusha.okuyucu.ui.yeni.Sekmeler && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) com.nusha.okuyucu.ui.yeni.AltCubuk(nav, Modifier.align(Alignment.BottomCenter))
@@ -179,10 +179,10 @@ private fun MessageHost(modifier: Modifier) {
         val m = msg ?: ""
         Box(
             Modifier.widthIn(max = 460.dp).shadow(16.dp, RoundedCornerShape(18.dp))
-                .clip(RoundedCornerShape(18.dp)).background(Color(0xF0E1E6E7))
+                .clip(RoundedCornerShape(18.dp)).background(Color(0xF23A404A))
                 .clickable { msg = null }.padding(horizontal = 18.dp, vertical = 13.dp)
         ) {
-            Text(m, color = Color(0xFFF2F0EC), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(m, color = Color(0xFFF4F6F9), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
     }
 }
