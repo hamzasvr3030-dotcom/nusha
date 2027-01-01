@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_buz" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_buz" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:clipToOutline="true">
 <ImageView android:id="@+id/widget_kapak" android:layout_width="wrap_content" android:layout_height="match_parent" android:adjustViewBounds="true" android:contentDescription="Kapak" />
 <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="18dp">
-<TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F4F6F9" android:textSize="20sp" android:maxLines="2" android:ellipsize="end" android:fontFamily="serif"  />
-<TextView android:id="@+id/widget_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#A3A9B4" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F6F6F7" android:textSize="20sp" android:maxLines="2" android:ellipsize="end" android:fontFamily="serif"  />
+<TextView android:id="@+id/widget_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#ABABAF" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" />
 <TextView android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-<TextView android:id="@+id/widget_dugme" android:layout_width="wrap_content" android:layout_height="42dp" android:textColor="#16191E" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium"  android:text="Devam et"  android:background="@drawable/w_dugme" android:gravity="center" android:paddingStart="18dp" android:paddingEnd="18dp" />
-<TextView android:id="@+id/widget_kart" android:layout_width="0dp" android:layout_height="wrap_content" android:textColor="#9BBDF5" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium"  android:layout_weight="1" android:gravity="end" />
+<TextView android:id="@+id/widget_dugme" android:layout_width="wrap_content" android:layout_height="42dp" android:textColor="#0E0E0F" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium"  android:text="Devam et"  android:background="@drawable/w_dugme" android:gravity="center" android:paddingStart="18dp" android:paddingEnd="18dp" />
+<TextView android:id="@+id/widget_kart" android:layout_width="0dp" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium"  android:layout_weight="1" android:gravity="end" />
 </LinearLayout>
 </LinearLayout>
 </LinearLayout>
